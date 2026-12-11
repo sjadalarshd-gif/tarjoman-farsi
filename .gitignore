@@ -1,0 +1,18 @@
+# Secrets & signing keys (NEVER commit!)
+*.keystore
+*.jks
+.env
+.env.*
+
+# Build artifacts
+android/build/
+*.apk
+*.idsig
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+.DS_Store

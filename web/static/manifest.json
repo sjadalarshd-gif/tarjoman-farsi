@@ -1,0 +1,19 @@
+{
+  "name": "ترجمان فارسی — مترجم العربية والفارسية العامية",
+  "short_name": "ترجمان فارسی",
+  "description": "مترجم ذكي من العربية إلى الفارسية العامية الإيرانية، ومن الفارسية بكل أنواعها إلى العربية مع النطق والصوت.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5EE",
+  "theme_color": "#0E7C6B",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

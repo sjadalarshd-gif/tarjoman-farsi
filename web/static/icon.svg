@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E7C6B"/>
+      <stop offset="100%" stop-color="#095248"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#EAB308" stroke-width="3" opacity="0.45"/>
+  <text x="64" y="56" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="30">ع ↔ ف</text>
+  <text x="64" y="88" text-anchor="middle" fill="#FDE047" font-family="sans-serif" font-weight="700" font-size="18">محاوره‌ای</text>
+</svg>
