@@ -41,6 +41,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -49,12 +50,15 @@ import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class MainActivity extends Activity {
 
@@ -66,6 +70,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_IMAGE = 9201;
     private static final int REQ_CAMERA_IMAGE = 9202;
     private static final int REQ_PICK_AUDIO = 9203;
+    private static final int REQ_PICK_FILE = 9204;
     private static final int AI_SAMPLE_RATE = 16000;
 
     private boolean webReady = false;
@@ -198,6 +203,7 @@ public class MainActivity extends Activity {
     }
 
     private String pendingImgDir = "fa_to_ar";
+    private String pendingImgPTone = "polite_colloquial";
     private String pendingImgStyle = "iraqi";
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
@@ -275,6 +281,12 @@ public class MainActivity extends Activity {
             if (uri != null) {
                 pendingImgDir = "fa_to_ar";
                 handlePickedImageUri(uri);
+            }
+        } else if ("application/pdf".equals(type) || type.startsWith("application/vnd.openxmlformats")) {
+            Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri != null) {
+                pendingImgDir = "fa_to_ar";
+                handlePickedDocumentUri(uri, type);
             }
         } else if ("text/plain".equals(type)) {
             String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
@@ -370,7 +382,83 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_PICK_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
             String mime = getContentResolver().getType(data.getData());
             handlePickedAudioUri(data.getData(), mime);
+        } else if (requestCode == REQ_PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            String mime = getContentResolver().getType(data.getData());
+            handlePickedDocumentUri(data.getData(), mime);
         }
+    }
+
+    private void handlePickedDocumentUri(final Uri uri, final String mimeHint) {
+        evalJs("window.onNativeDocStart && window.onNativeDocStart('جاري قراءة وترجمة الملف...');");
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    InputStream is = getContentResolver().openInputStream(uri);
+                    if (is == null) throw new RuntimeException("تعذّر فتح الملف");
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        bos.write(buf, 0, n);
+                        if (bos.size() > 7 * 1024 * 1024) {
+                            is.close();
+                            throw new RuntimeException("حجم الملف أكبر من 7 ميغابايت");
+                        }
+                    }
+                    is.close();
+                    byte[] raw = bos.toByteArray();
+                    String name = uri.getLastPathSegment() != null ? uri.getLastPathSegment() : "document";
+                    String lower = name.toLowerCase();
+
+                    boolean isPdf = (raw.length >= 4 && raw[0] == '%' && raw[1] == 'P' && raw[2] == 'D' && raw[3] == 'F')
+                        || "application/pdf".equals(mimeHint) || lower.endsWith(".pdf");
+                    boolean isDocx = (raw.length >= 2 && raw[0] == 'P' && raw[1] == 'K')
+                        && (lower.endsWith(".docx") || (mimeHint != null && mimeHint.contains("wordprocessingml")));
+
+                    JSONObject res;
+                    if (isPdf) {
+                        res = AiEngine.translatePdfBytes(MainActivity.this, raw, pendingImgDir, pendingImgPTone, pendingImgStyle);
+                    } else if (isDocx) {
+                        String docxText = extractDocxText(raw);
+                        res = AiEngine.translateLongDocument(MainActivity.this, docxText, name, pendingImgDir, pendingImgPTone, pendingImgStyle);
+                    } else {
+                        String txt = new String(raw, StandardCharsets.UTF_8);
+                        res = AiEngine.translateLongDocument(MainActivity.this, txt, name, pendingImgDir, pendingImgPTone, pendingImgStyle);
+                    }
+                    evalJs("window.onNativeDocSuccess && window.onNativeDocSuccess(" + res.toString() + ");");
+                } catch (Exception e) {
+                    String msg = e.getMessage() != null ? e.getMessage() : "تعذّرت ترجمة الملف";
+                    evalJs("window.onNativeDocError && window.onNativeDocError(" + JSONObject.quote(msg) + ");");
+                }
+            }
+        });
+    }
+
+    /** Pure-Java DOCX text extractor (reads word/document.xml cleanly without external libraries). */
+    private String extractDocxText(byte[] zipBytes) throws Exception {
+        ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes));
+        ZipEntry entry;
+        String xml = null;
+        while ((entry = zis.getNextEntry()) != null) {
+            if ("word/document.xml".equals(entry.getName())) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = zis.read(buf)) != -1) out.write(buf, 0, n);
+                xml = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                break;
+            }
+        }
+        zis.close();
+        if (xml == null || xml.isEmpty()) throw new RuntimeException("تعذّر استخراج النص من ملف Word");
+        return xml
+            .replaceAll("</w:p>", "\n")
+            .replaceAll("<w:br[^>]*/?>", "\n")
+            .replaceAll("<[^>]+>", "")
+            .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+            .replaceAll("\\n{3,}", "\n\n")
+            .trim();
     }
 
     private void handlePickedAudioUri(final Uri uri, final String mimeHint) {
@@ -1191,6 +1279,46 @@ public class MainActivity extends Activity {
                         startActivityForResult(i, REQ_CAMERA_IMAGE);
                     } catch (Exception e) {
                         Toast.makeText(MainActivity.this, "تعذّر فتح الكاميرا", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String urlStr) {
+            if (urlStr == null || urlStr.trim().isEmpty()) return;
+            mainHandler.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(urlStr.trim()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "تعذّر فتح الرابط", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickDocumentFile(final String direction, final String persianTone, final String arabicStyle) {
+            pendingImgDir = direction != null ? direction : "fa_to_ar";
+            pendingImgPTone = persianTone != null ? persianTone : "polite_colloquial";
+            pendingImgStyle = arabicStyle != null ? arabicStyle : "iraqi";
+            mainHandler.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                        i.setType("*/*");
+                        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                            "application/pdf",
+                            "text/plain",
+                            "text/*",
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        });
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        startActivityForResult(Intent.createChooser(i, "اختر ملف للترجمة (PDF / Word / TXT / SRT)"), REQ_PICK_FILE);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "تعذّر فتح مدير الملفات", Toast.LENGTH_SHORT).show();
                     }
                 }
             });

@@ -358,12 +358,15 @@ public class AiEngine {
     }
 
     /**
-     * Translate an image (photo, menu, WhatsApp/Instagram screenshot) using Gemini Multi-Key Vision
-     * -> Groq Vision -> OpenRouter Free Vision fallback.
+     * Translate an image (photo, menu, WhatsApp/Instagram screenshot) using:
+     *  1. Gemini Multi-Key Vision (gemini-3.5-flash-lite / gemini-flash-lite-latest / gemini-3-flash-preview)
+     *  2. OpenRouter Free Vision (Gemma 4 31B / Gemma 4 26B / Nemotron 3.5 VL)
+     *  3. Free OCR.space fallback -> translates extracted text with Groq 120B / Cerebras / Gemini / Quick!
      */
     public static JSONObject translateImage(Context ctx, byte[] imageBytes, String direction, String arabicStyle) throws Exception {
         byte[] compactJpeg = compressJpeg(imageBytes, 1280, 82);
         String b64 = Base64.encodeToString(compactJpeg, Base64.NO_WRAP);
+        String lastErr = null;
 
         String prompt;
         if ("ar_to_fa".equals(direction)) {
@@ -384,10 +387,10 @@ public class AiEngine {
                 "\"detected_register\":\"نوع النص في الصورة\"," + LEARNING_SCHEMA_HINT + "}";
         }
 
-        // 1. Gemini Multi-Key Vision
+        // 1. Gemini Multi-Key Vision (verified working fast models!)
         List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
         if (!gemKeys.isEmpty()) {
-            String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
+            String[] models = new String[]{"gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.5-flash"};
             for (String key : gemKeys) {
                 for (String m : models) {
                     try {
@@ -403,17 +406,19 @@ public class AiEngine {
                         JSONObject gc = new JSONObject();
                         gc.put("temperature", 0.2);
                         gc.put("responseMimeType", "application/json");
-                        gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
                         body.put("generationConfig", gc);
 
-                        String resp = httpPostJson(url, body.toString(), null, 18000);
+                        String resp = httpPostJson(url, body.toString(), null, 20000);
                         JSONObject r = new JSONObject(resp);
                         String raw = r.getJSONArray("candidates").getJSONObject(0)
                             .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
                         JSONObject out = parseJsonFromText(raw);
-                        out.put("mode", "ai_gemini");
-                        return out;
+                        if (out.has("translation") && !out.optString("translation", "").trim().isEmpty()) {
+                            out.put("mode", "ai_gemini");
+                            return out;
+                        }
                     } catch (Exception e) {
+                        lastErr = e.getMessage();
                         maybeCooldownKey(key, e);
                         String msg = e.getMessage() != null ? e.getMessage() : "";
                         if (msg.contains("HTTP 429") || msg.contains("HTTP 403") || msg.contains("HTTP 401")) break;
@@ -422,42 +427,15 @@ public class AiEngine {
             }
         }
 
-        // 2. Groq Multi-Key Vision
-        List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
-        if (!groqKeys.isEmpty()) {
-            String[] vModels = new String[]{"meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"};
-            for (String key : groqKeys) {
-                for (String m : vModels) {
-                    try {
-                        JSONArray content = new JSONArray();
-                        content.put(new JSONObject().put("type", "text").put("text", prompt));
-                        content.put(new JSONObject().put("type", "image_url")
-                            .put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
-
-                        JSONObject body = new JSONObject();
-                        body.put("model", m);
-                        body.put("temperature", 0.2);
-                        body.put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)));
-
-                        String resp = httpPostJson("https://api.groq.com/openai/v1/chat/completions", body.toString(), "Bearer " + key, 18000);
-                        JSONObject r = new JSONObject(resp);
-                        String raw = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                        JSONObject out = parseJsonFromText(raw);
-                        out.put("mode", "ai_groq");
-                        return out;
-                    } catch (Exception e) {
-                        maybeCooldownKey(key, e);
-                        String msg = e.getMessage() != null ? e.getMessage() : "";
-                        if (msg.contains("HTTP 429") || msg.contains("HTTP 403") || msg.contains("HTTP 401")) break;
-                    }
-                }
-            }
-        }
-
-        // 3. OpenRouter Free Vision
+        // 2. OpenRouter Live Free Vision (Gemma 4 31B / Gemma 4 26B / Nemotron 3.5 VL)
         List<String> orKeys = getOrderedKeys(ctx, "openrouterKey");
         if (!orKeys.isEmpty()) {
-            String[] orVis = new String[]{"google/gemma-3-27b-it:free", "meta-llama/llama-3.2-11b-vision-instruct:free"};
+            String[] orVis = new String[]{
+                "google/gemma-4-31b-it:free",
+                "google/gemma-4-26b-a4b-it:free",
+                "nvidia/nemotron-3.5-super-vl:free",
+                "openrouter/free"
+            };
             for (String key : orKeys) {
                 for (String m : orVis) {
                     try {
@@ -469,13 +447,16 @@ public class AiEngine {
                         body.put("model", m);
                         body.put("temperature", 0.2);
                         body.put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)));
-                        String resp = httpPostJsonExtra("https://openrouter.ai/api/v1/chat/completions", body.toString(), "Bearer " + key, "https://tarjoman-farsi.app", 20000);
+                        String resp = httpPostJsonExtra("https://openrouter.ai/api/v1/chat/completions", body.toString(), "Bearer " + key, "https://tarjoman-farsi.app", 22000);
                         JSONObject r = new JSONObject(resp);
                         String raw = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
                         JSONObject out = parseJsonFromText(raw);
-                        out.put("mode", "ai_openrouter");
-                        return out;
+                        if (out.has("translation") && !out.optString("translation", "").trim().isEmpty()) {
+                            out.put("mode", "ai_openrouter");
+                            return out;
+                        }
                     } catch (Exception e) {
+                        lastErr = e.getMessage();
                         maybeCooldownKey(key, e);
                         String msg = e.getMessage() != null ? e.getMessage() : "";
                         if (msg.contains("HTTP 429") || msg.contains("HTTP 403") || msg.contains("HTTP 401")) break;
@@ -484,7 +465,150 @@ public class AiEngine {
             }
         }
 
-        throw new RuntimeException("لترجمة الصور والسكرين شوت، أضف مفتاح Gemini أو Groq أو OpenRouter المجاني من الإعدادات ⚙️");
+        // 3. Universal Fallback (works even with ONLY Groq/Cerebras or ZERO Vision keys!):
+        //    Free OCR.space text extraction -> translateText via Groq 120B / Cerebras 70B / Quick!
+        try {
+            String ocrText = ocrSpaceExtract(compactJpeg);
+            if (ocrText != null && !ocrText.trim().isEmpty()) {
+                JSONObject tr = translateText(ctx, ocrText.trim(), direction, "polite_colloquial", arabicStyle);
+                tr.put("extracted_text", ocrText.trim());
+                return tr;
+            }
+        } catch (Exception e) {
+            if (lastErr == null) lastErr = e.getMessage();
+        }
+
+        if (lastErr != null && !lastErr.trim().isEmpty()) {
+            throw new RuntimeException("تعذّرت قراءة الصورة — تأكد من وضوح النص أو أضف مفتاح Gemini/OpenRouter (" + (lastErr.length() > 80 ? lastErr.substring(0, 80) : lastErr) + ")");
+        }
+        throw new RuntimeException("لم يُعثر على نص واضح في الصورة — جرّب صورة أوضح أو أضف مفتاح Gemini المجاني من الإعدادات");
+    }
+
+    /** Free public OCR fallback (Engine 1 supports Arabic/Persian script!). */
+    private static String ocrSpaceExtract(byte[] jpegBytes) throws Exception {
+        byte[] small = compressJpeg(jpegBytes, 1024, 75);
+        String b64 = "data:image/jpeg;base64," + Base64.encodeToString(small, Base64.NO_WRAP);
+        String[] langs = new String[]{"ara", "eng"};
+        for (String lg : langs) {
+            try {
+                String form = "apikey=helloworld&language=" + lg + "&OCREngine=1&isOverlayRequired=false&base64Image=" + URLEncoder.encode(b64, "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL("https://api.ocr.space/parse/image").openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(18000);
+                OutputStream os = conn.getOutputStream();
+                os.write(form.getBytes(StandardCharsets.UTF_8));
+                os.close();
+                String resp = readStream(conn);
+                JSONObject j = new JSONObject(resp);
+                JSONArray pr = j.optJSONArray("ParsedResults");
+                if (pr != null && pr.length() > 0) {
+                    String txt = pr.getJSONObject(0).optString("ParsedText", "").trim();
+                    if (!txt.isEmpty()) return txt;
+                }
+            } catch (Exception ignored) {}
+        }
+        return "";
+    }
+
+    /**
+     * Translate a full document file:
+     *  - PDF: sent natively to Gemini Multimodal PDF!
+     *  - Text / SRT / MD / DOCX (pre-extracted text): smart chunked full translation preserving paragraphs!
+     */
+    public static JSONObject translatePdfBytes(Context ctx, byte[] pdfBytes, String direction, String persianTone, String arabicStyle) throws Exception {
+        List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
+        if (gemKeys.isEmpty()) {
+            throw new RuntimeException("لترجمة ملفات PDF مباشرة، أضف مفتاح Gemini المجاني من الإعدادات ⚙️ (أو ارفع ملف TXT/DOCX يعمل على كل المفاتيح!)");
+        }
+        if (pdfBytes.length > 6 * 1024 * 1024) {
+            throw new RuntimeException("حجم ملف PDF كبير جداً (الحد الأقصى 6 ميغابايت)");
+        }
+        String b64 = Base64.encodeToString(pdfBytes, Base64.NO_WRAP);
+        String targetDesc = "ar_to_fa".equals(direction)
+            ? "الفارسية العامية الإيرانية اليومية السلسة"
+            : ("iraqi".equals(arabicStyle) ? "العربية الواضحة السلسة (بأسلوب عراقي/مفهوم)" : "العربية الفصحى السلسة");
+        String prompt =
+            "اقرأ محتوى ملف الـ PDF هذا كاملاً بدقة، وترجم كل النصوص فيه إلى " + targetDesc + " بشكل مترابط ومرتّب ومنظّم بالفقرات (بدون ترجمة حرفية!).\n" +
+            LEARNING_LANG_LOCK +
+            "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
+            "{\"extracted_text\":\"ملخص أو بداية النص الأصلي في الملف\",\"translation\":\"الترجمة الكاملة المرتّبة للملف\"," +
+            "\"note\":\"ملخص سريع بالعربية لمحتوى الملف وأهم 3 مصطلحات وردت فيه\"}";
+
+        String[] models = new String[]{"gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"};
+        String lastErr = null;
+        for (String key : gemKeys) {
+            for (String m : models) {
+                try {
+                    String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + key;
+                    JSONArray parts = new JSONArray();
+                    parts.put(new JSONObject().put("text", prompt));
+                    parts.put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", "application/pdf").put("data", b64)));
+                    JSONObject body = new JSONObject();
+                    body.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
+                    body.put("generationConfig", new JSONObject().put("temperature", 0.2).put("responseMimeType", "application/json"));
+                    String resp = httpPostJson(url, body.toString(), null, 35000);
+                    JSONObject r = new JSONObject(resp);
+                    String raw = r.getJSONArray("candidates").getJSONObject(0)
+                        .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
+                    JSONObject out = parseJsonFromText(raw);
+                    out.put("mode", "ai_gemini");
+                    return out;
+                } catch (Exception e) {
+                    lastErr = e.getMessage();
+                    maybeCooldownKey(key, e);
+                    String msg = e.getMessage() != null ? e.getMessage() : "";
+                    if (msg.contains("HTTP 429") || msg.contains("HTTP 403") || msg.contains("HTTP 401")) break;
+                }
+            }
+        }
+        throw new RuntimeException("تعذّرت ترجمة ملف PDF: " + (lastErr != null ? lastErr : "حاول مجدداً"));
+    }
+
+    /** Translates long plain-text / DOCX / SRT files cleanly in smart chunks (up to ~18,000 chars). */
+    public static JSONObject translateLongDocument(Context ctx, String fullText, String filename, String direction, String persianTone, String arabicStyle) throws Exception {
+        String clean = fullText != null ? fullText.trim() : "";
+        if (clean.isEmpty()) throw new RuntimeException("الملف فارغ أو لا يحتوي على نص قابل للقراءة");
+        if (clean.length() > 18000) clean = clean.substring(0, 18000) + "\n...";
+
+        if (clean.length() <= 2600) {
+            JSONObject res = translateText(ctx, clean, direction, persianTone, arabicStyle);
+            res.put("extracted_text", "📄 " + (filename != null ? filename : "ملف") + " (" + clean.length() + " حرف)");
+            return res;
+        }
+
+        // Split cleanly on line/paragraph boundaries into ~2400-char chunks
+        List<String> chunks = new ArrayList<String>();
+        int pos = 0;
+        while (pos < clean.length()) {
+            int end = Math.min(clean.length(), pos + 2400);
+            if (end < clean.length()) {
+                int nl = clean.lastIndexOf('\n', end);
+                if (nl > pos + 800) end = nl + 1;
+            }
+            chunks.add(clean.substring(pos, end).trim());
+            pos = end;
+        }
+
+        StringBuilder merged = new StringBuilder();
+        String mode = "ai_groq";
+        JSONObject firstMeta = null;
+        for (int i = 0; i < chunks.size(); i++) {
+            JSONObject part = translateText(ctx, chunks.get(i), direction, persianTone, arabicStyle);
+            if (firstMeta == null) firstMeta = part;
+            if (merged.length() > 0) merged.append("\n\n");
+            merged.append(part.optString("translation", "").trim());
+            mode = part.optString("mode", mode);
+        }
+
+        JSONObject out = firstMeta != null ? firstMeta : new JSONObject();
+        out.put("translation", merged.toString());
+        out.put("extracted_text", "📄 " + (filename != null ? filename : "ملف") + " (" + chunks.size() + " أجزاء · " + clean.length() + " حرف)");
+        out.put("mode", mode);
+        return out;
     }
 
     /**

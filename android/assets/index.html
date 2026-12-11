@@ -262,7 +262,7 @@
       border: 1px solid var(--border);
       margin-bottom: 12px;
       position: relative;
-      overflow: hidden;
+      overflow: visible;
     }
     .composer-beam {
       position: absolute;
@@ -353,24 +353,154 @@
       margin-top: 6px;
       border-top: 1px solid var(--border);
     }
-    .media-icons {
+    .attach-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .plus-orb {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.24s cubic-bezier(.34,1.56,.64,1), background 0.18s, color 0.18s, border-color 0.18s;
+    }
+    .plus-orb.open {
+      transform: rotate(45deg);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    body.dark .plus-orb.open { color: #000; }
+
+    .attach-pop {
+      position: absolute;
+      top: 52px;
+      right: 0;
+      width: 230px;
+      background: var(--dock-bg);
+      border: 1px solid var(--accent-glow);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      z-index: 40;
+      animation: popDown 0.18s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes popDown {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .att-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 11px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: right;
+      transition: background 0.14s;
+    }
+    .att-item:active { background: var(--accent-soft); }
+    .att-ico {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .att-sub {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* Settings Provider Guide Cards */
+    .prov-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .prov-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .prov-name {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--text);
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    .m-ico {
-      width: 40px; height: 40px;
-      border-radius: 13px;
-      border: none;
-      background: var(--surface-2);
-      color: var(--text-2);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform 0.14s, background 0.15s, color 0.15s;
-      flex-shrink: 0;
+    .prov-badge {
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 99px;
     }
-    .m-ico:active { transform: scale(0.91); background: var(--accent-soft); color: var(--accent); }
+    .prov-desc {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+    .prov-act-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .get-key-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 99px;
+      border: 1px solid var(--accent-glow);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .get-key-btn:active { transform: scale(0.95); background: var(--accent); color: #fff; }
+    .adv-det {
+      margin-top: 6px;
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .adv-det summary { cursor: pointer; font-weight: 800; }
 
     .primary-icons {
       display: flex;
@@ -693,8 +823,8 @@
       border: 1px solid var(--border); box-shadow: var(--shadow-sm);
     }
     .chat-b.me { align-self: flex-start; background: var(--surface); border-right: 3px solid var(--accent); }
+    .chat-b.me.flipped { transform: rotate(180deg); border-right: none; border-left: 3px solid var(--accent); }
     .chat-b.other { align-self: flex-end; background: var(--accent-soft); border-left: 3px solid var(--accent); }
-    .chat-b.other.flipped { transform: rotate(180deg); }
     .cb-orig { font-size: 0.77rem; color: var(--muted); margin-bottom: 3px; }
     .cb-tr { font-size: 1.12rem; font-weight: 900; color: var(--text); }
     .cb-pr { font-size: 0.77rem; color: var(--accent); font-weight: 700; margin-top: 2px; }
@@ -1050,18 +1180,31 @@
         <textarea id="srcInput" rows="3" placeholder="اكتب أو تحدّث..." spellcheck="false"></textarea>
         <div id="fixDrawer" class="fix-drawer hidden"></div>
 
-        <!-- Fixed-Height Icon-Only Action Dock (ZERO Resizing!) -->
+        <!-- Fixed-Height Icon-Only Action Dock with Sleek + Glass Popover -->
         <div class="comp-bar">
-          <div class="media-icons">
-            <button id="pickCamBtn" class="m-ico" type="button" aria-label="كاميرا">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <div class="attach-wrap">
+            <button id="plusBtn" class="plus-orb" type="button" aria-label="إرفاق صورة أو صوت أو ملف">
+              <svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            <button id="pickGalBtn" class="m-ico" type="button" aria-label="صورة">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            </button>
-            <button id="pickAudioBtn" class="m-ico" type="button" aria-label="ملف صوتي">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-            </button>
+
+            <div id="attachPop" class="attach-pop hidden">
+              <button id="pickCamBtn" class="att-item" type="button">
+                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+                <span>كاميرا<span class="att-sub">تصوير لافتة أو منيو</span></span>
+              </button>
+              <button id="pickGalBtn" class="att-item" type="button">
+                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+                <span>صورة من المعرض<span class="att-sub">سكرين شوت أو صورة محفوظة</span></span>
+              </button>
+              <button id="pickAudioBtn" class="att-item" type="button">
+                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+                <span>تسجيل صوتي / بصمة<span class="att-sub">ملف ogg / mp3 / m4a</span></span>
+              </button>
+              <button id="pickDocBtn" class="att-item" type="button">
+                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+                <span>ترجمة ملف كامل<span class="att-sub">PDF / Word / TXT / SRT</span></span>
+              </button>
+            </div>
           </div>
 
           <div class="primary-icons">
@@ -1279,54 +1422,92 @@
     </div>
   </div>
 
-  <!-- Settings & Multi-Key AI Vault (Including Deepgram Nova-3!) -->
+  <!-- Redesigned Public-Ready Settings & API Guide Sheet -->
   <div id="settingsSheet" class="sheet-wrap hidden">
     <div class="sheet-bg" id="sheetBg"></div>
     <div class="sheet-card">
       <div class="sheet-handle"></div>
       <div class="sheet-hdr">
-        <span class="sheet-title">خزينة المفاتيح (تدوير تلقائي)</span>
+        <span class="sheet-title">إعدادات الذكاء الاصطناعي والمفاتيح</span>
         <button id="closeSheetBtn" class="t-btn" type="button" style="width:32px;height:32px;">✕</button>
       </div>
 
       <div class="vault-tip">
-        أضف مفتاحاً واحداً بكل سطر لرفع الحد المجاني تلقائياً. التطبيق يقدّم <strong>Deepgram Nova-3</strong> لأعلى دقة صوتية بدون أخطاء، و<strong>Groq 120B / Gemini Flash</strong> لأذكى ترجمة.
+        <strong>كيف أفعّل الذكاء الاصطناعي مجاناً بدقيقة واحدة؟</strong><br/>
+        اضغط <strong>«احصل على المفتاح ↗»</strong> لأي خدمة أدناه، انسخ المفتاح والصقه هنا. يمكنك وضع <strong>أكثر من مفتاح (مفتاح بكل سطر)</strong> لمضاعفة الحد المجاني تلقائياً!
       </div>
 
-      <div class="fld-hdr">
-        <label class="fld-lbl">Deepgram Nova-3 API (الأدق للاستماع العربي والفارسي!)</label>
-        <span id="cntDg" class="key-cnt">0</span>
+      <!-- 1. Deepgram Nova-3 -->
+      <div class="prov-card">
+        <div class="prov-top">
+          <span class="prov-name">Deepgram Nova-3 <span class="prov-badge">الأدق للصوت · $200 مجاناً</span></span>
+          <span id="cntDg" class="key-cnt">0</span>
+        </div>
+        <div class="prov-desc">الأفضل للاستماع العربي العراقي والفارسي بدون أخطاء. سجّل بحساب Google ← API Keys ← Create Key.</div>
+        <div class="prov-act-row">
+          <button class="get-key-btn" data-url="https://console.deepgram.com/signup" type="button">احصل على المفتاح ↗</button>
+        </div>
+        <textarea id="inpDgKey" rows="2" class="fld-inp" placeholder="الصق مفتاح Deepgram هنا (مفتاح بكل سطر)" dir="ltr"></textarea>
       </div>
-      <textarea id="inpDgKey" rows="2" class="fld-inp" placeholder="مفتاح Deepgram (مفتاح بكل سطر)" dir="ltr"></textarea>
 
-      <div class="fld-hdr">
-        <label class="fld-lbl">Groq API (Whisper Large v3 + 120B فائق السرعة)</label>
-        <span id="cntGroq" class="key-cnt">0</span>
+      <!-- 2. Groq -->
+      <div class="prov-card">
+        <div class="prov-top">
+          <span class="prov-name">Groq AI <span class="prov-badge">مجاني وفائق السرعة</span></span>
+          <span id="cntGroq" class="key-cnt">0</span>
+        </div>
+        <div class="prov-desc">يشغّل ترجمة 120B الذكية وWhisper v3 بأقل من ثانية. سجّل بحساب Google ← API Keys ← Create API Key.</div>
+        <div class="prov-act-row">
+          <button class="get-key-btn" data-url="https://console.groq.com/keys" type="button">احصل على المفتاح ↗</button>
+        </div>
+        <textarea id="inpGroqKey" rows="2" class="fld-inp" placeholder="gsk_... (مفتاح بكل سطر)" dir="ltr"></textarea>
       </div>
-      <textarea id="inpGroqKey" rows="2" class="fld-inp" placeholder="gsk_... (مفتاح بكل سطر)" dir="ltr"></textarea>
 
-      <div class="fld-hdr">
-        <label class="fld-lbl">Gemini API (نصوص، صور، نطق صوتي)</label>
-        <span id="cntGem" class="key-cnt">0</span>
+      <!-- 3. Google Gemini -->
+      <div class="prov-card">
+        <div class="prov-top">
+          <span class="prov-name">Google Gemini <span class="prov-badge">مجاني · صور + PDF + نطق</span></span>
+          <span id="cntGem" class="key-cnt">0</span>
+        </div>
+        <div class="prov-desc">ضروري لترجمة الصور وملفات PDF والنطق الفارسي الطبيعي. افتح الرابط ← Get API key ← Create API key.</div>
+        <div class="prov-act-row">
+          <button class="get-key-btn" data-url="https://aistudio.google.com/apikey" type="button">احصل على المفتاح ↗</button>
+        </div>
+        <textarea id="inpGemKey" rows="2" class="fld-inp" placeholder="AIzaSy... (مفتاح بكل سطر)" dir="ltr"></textarea>
       </div>
-      <textarea id="inpGemKey" rows="2" class="fld-inp" placeholder="AIzaSy... (مفتاح بكل سطر)" dir="ltr"></textarea>
 
-      <div class="fld-hdr">
-        <label class="fld-lbl">Cerebras API (1M توكن مجاني/يوم)</label>
-        <span id="cntCer" class="key-cnt">0</span>
+      <!-- 4. OpenRouter -->
+      <div class="prov-card">
+        <div class="prov-top">
+          <span class="prov-name">OpenRouter <span class="prov-badge">نماذج مجانية للصور والنصوص</span></span>
+          <span id="cntOr" class="key-cnt">0</span>
+        </div>
+        <div class="prov-desc">يعطيك Gemma 4 للصور وQwen 235B / DeepSeek R1 مجاناً. سجّل ← Keys ← Create Key.</div>
+        <div class="prov-act-row">
+          <button class="get-key-btn" data-url="https://openrouter.ai/keys" type="button">احصل على المفتاح ↗</button>
+        </div>
+        <textarea id="inpOrKey" rows="2" class="fld-inp" placeholder="sk-or-... (مفتاح بكل سطر)" dir="ltr"></textarea>
       </div>
-      <textarea id="inpCerKey" rows="2" class="fld-inp" placeholder="csk-... (مفتاح بكل سطر)" dir="ltr"></textarea>
 
-      <div class="fld-hdr">
-        <label class="fld-lbl">OpenRouter API (Qwen 235B / DeepSeek R1 مجاني)</label>
-        <span id="cntOr" class="key-cnt">0</span>
+      <!-- 5. Cerebras -->
+      <div class="prov-card">
+        <div class="prov-top">
+          <span class="prov-name">Cerebras <span class="prov-badge">مليون توكن مجاني/يوم</span></span>
+          <span id="cntCer" class="key-cnt">0</span>
+        </div>
+        <div class="prov-desc">سقف مجاني ضخم لترجمة النصوص والملفات بسرعة فائقة. سجّل ← API Keys ← Generate.</div>
+        <div class="prov-act-row">
+          <button class="get-key-btn" data-url="https://cloud.cerebras.ai/" type="button">احصل على المفتاح ↗</button>
+        </div>
+        <textarea id="inpCerKey" rows="2" class="fld-inp" placeholder="csk-... (مفتاح بكل سطر)" dir="ltr"></textarea>
       </div>
-      <textarea id="inpOrKey" rows="2" class="fld-inp" placeholder="sk-or-... (مفتاح بكل سطر)" dir="ltr"></textarea>
 
-      <div class="fld-hdr"><label class="fld-lbl">سيرفر خاص (اختياري)</label></div>
-      <input id="inpSrvUrl" type="url" class="fld-inp" placeholder="https://..." dir="ltr" />
+      <details class="adv-det">
+        <summary>إعدادات متقدمة (سيرفر خاص اختياري)</summary>
+        <input id="inpSrvUrl" type="url" class="fld-inp" style="margin-top:8px;" placeholder="https://your-server.com" dir="ltr" />
+      </details>
 
-      <button id="saveCfgBtn" class="save-btn" type="button">حفظ</button>
+      <button id="saveCfgBtn" class="save-btn" type="button">حفظ المفاتيح ✓</button>
     </div>
   </div>
 
@@ -1778,6 +1959,9 @@
     saveAndDisplay(s || "صوت", S.dir, r, true);
   };
   window.onNativeAudioError = (m) => { setLoading(false); toast(m || "تعذرت ترجمة الصوت"); };
+  window.onNativeDocStart = (m) => { switchScreen("translate"); $("mediaPreviewBox").classList.add("hidden"); setLoading(true); toast(m || "جاري ترجمة الملف..."); };
+  window.onNativeDocSuccess = (r) => { setLoading(false); saveAndDisplay(r.extracted_text || "ملف", S.dir, r, true); };
+  window.onNativeDocError = (m) => { setLoading(false); toast(m || "تعذرت ترجمة الملف"); };
   window.onNativeSharedText = (t) => { if (!t) return; switchScreen("translate"); $("srcInput").value = t; $("clrBtn").classList.remove("hidden"); runMainTranslate(false, ""); };
 
   window.onNativeSpeechState = (active, mode) => {
@@ -1843,7 +2027,7 @@
       return;
     }
     box.innerHTML = S.convItems.map((c, i) => `
-      <div class="chat-b ${c.who} ${c.who==="other"&&S.flipOther?"flipped":""}">
+      <div class="chat-b ${c.who} ${c.who==="me"&&S.flipOther?"flipped":""}">
         <div class="cb-orig">${esc(c.orig)}</div>
         <div class="cb-tr">${esc(c.translation)}</div>
         ${c.pronunciation_ar?`<div class="cb-pr">${esc(c.pronunciation_ar)}</div>`:""}
@@ -1989,9 +2173,34 @@
     };
     $("closePreviewBtn").onclick = () => $("mediaPreviewBox").classList.add("hidden");
 
-    $("pickCamBtn").onclick = () => { haptic(); B && B.captureCameraImage(S.dir, S.aStyle); };
-    $("pickGalBtn").onclick = () => { haptic(); B && B.pickGalleryImage(S.dir, S.aStyle); };
-    $("pickAudioBtn").onclick = () => { haptic(); B && B.pickAudioFile(S.dir, S.aStyle); };
+    const closeAttach = () => {
+      $("attachPop").classList.add("hidden");
+      $("plusBtn").classList.remove("open");
+    };
+    $("plusBtn").onclick = (e) => {
+      e.stopPropagation();
+      haptic();
+      const willOpen = $("attachPop").classList.contains("hidden");
+      $("attachPop").classList.toggle("hidden", !willOpen);
+      $("plusBtn").classList.toggle("open", willOpen);
+    };
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".attach-wrap")) closeAttach();
+    });
+
+    $("pickCamBtn").onclick = () => { closeAttach(); haptic(); B && B.captureCameraImage(S.dir, S.aStyle); };
+    $("pickGalBtn").onclick = () => { closeAttach(); haptic(); B && B.pickGalleryImage(S.dir, S.aStyle); };
+    $("pickAudioBtn").onclick = () => { closeAttach(); haptic(); B && B.pickAudioFile(S.dir, S.aStyle); };
+    $("pickDocBtn").onclick = () => { closeAttach(); haptic(); B && B.pickDocumentFile(S.dir, S.pTone, S.aStyle); };
+
+    document.querySelectorAll(".get-key-btn").forEach(btn => {
+      btn.onclick = () => {
+        haptic();
+        const u = btn.dataset.url;
+        if (B && B.openUrl) B.openUrl(u);
+        else window.open(u, "_blank");
+      };
+    });
 
     $("voiceModeBtn").onclick = () => {
       haptic(); S.voiceMode = S.voiceMode === "ai" ? "live" : "ai";
