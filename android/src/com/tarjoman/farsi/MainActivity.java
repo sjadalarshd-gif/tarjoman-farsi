@@ -47,6 +47,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -666,7 +667,6 @@ public class MainActivity extends Activity {
             public void run() {
                 SharedPreferences p = AiEngine.prefs(MainActivity.this);
                 String serverUrl = p.getString("serverUrl", "").trim();
-                String geminiKey = p.getString("geminiKey", "").trim();
 
                 if (!serverUrl.isEmpty()) {
                     try {
@@ -682,7 +682,10 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) {}
                 }
 
-                if (!geminiKey.isEmpty() && tryGeminiTts(text, langCode, geminiKey)) return;
+                List<String> gemKeys = AiEngine.getOrderedKeys(MainActivity.this, "geminiKey");
+                for (String gk : gemKeys) {
+                    if (tryGeminiTts(text, langCode, gk)) return;
+                }
 
                 Locale loc = "fa".equals(langCode) ? new Locale("fa", "IR") : new Locale("ar");
                 if (ttsReady && tts != null) {
@@ -719,6 +722,8 @@ public class MainActivity extends Activity {
                 JSONObject obj = new JSONObject();
                 obj.put("geminiKey", p.getString("geminiKey", ""));
                 obj.put("groqKey", p.getString("groqKey", ""));
+                obj.put("cerebrasKey", p.getString("cerebrasKey", ""));
+                obj.put("openrouterKey", p.getString("openrouterKey", ""));
                 obj.put("serverUrl", p.getString("serverUrl", ""));
                 obj.put("dark", p.getBoolean("dark", false));
                 return obj.toString();
@@ -732,6 +737,8 @@ public class MainActivity extends Activity {
                 SharedPreferences.Editor ed = AiEngine.prefs(MainActivity.this).edit();
                 if (obj.has("geminiKey")) ed.putString("geminiKey", obj.optString("geminiKey", "").trim());
                 if (obj.has("groqKey")) ed.putString("groqKey", obj.optString("groqKey", "").trim());
+                if (obj.has("cerebrasKey")) ed.putString("cerebrasKey", obj.optString("cerebrasKey", "").trim());
+                if (obj.has("openrouterKey")) ed.putString("openrouterKey", obj.optString("openrouterKey", "").trim());
                 if (obj.has("serverUrl")) ed.putString("serverUrl", obj.optString("serverUrl", "").trim());
                 if (obj.has("dark")) ed.putBoolean("dark", obj.optBoolean("dark", false));
                 ed.apply();

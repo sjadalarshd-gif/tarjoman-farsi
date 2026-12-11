@@ -409,6 +409,116 @@
       align-items: flex-start;
     }
 
+    /* Rich Persian Learning Coach Card */
+    .learn-card {
+      margin-top: 12px;
+      background: linear-gradient(180deg, var(--gold-soft), rgba(200, 138, 0, 0.06));
+      border: 1.5px solid rgba(200, 138, 0, 0.34);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .learn-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .learn-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .learn-note {
+      font-size: 0.84rem;
+      line-height: 1.7;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .learn-rule {
+      background: var(--surface);
+      border-right: 3.5px solid var(--gold);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      margin-bottom: 9px;
+      color: var(--text);
+    }
+    .learn-rule strong { color: var(--primary); }
+    .learn-sub {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 8px 0 6px;
+    }
+    .vocab-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vocab-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .vocab-row:active { transform: scale(0.98); border-color: var(--primary); }
+    .vocab-fa { font-size: 0.96rem; font-weight: 800; color: var(--primary); }
+    .vocab-formal {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-right: 5px;
+    }
+    .vocab-meta { font-size: 0.78rem; color: var(--text); margin-top: 2px; }
+    .vocab-pron { color: var(--gold); font-weight: 700; font-size: 0.76rem; }
+    .learn-ex {
+      margin-top: 9px;
+      background: var(--surface);
+      border: 1px dashed rgba(11, 107, 92, 0.35);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+    .learn-ex-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .learn-ex-fa { font-size: 0.96rem; font-weight: 800; color: var(--text); }
+    .learn-ex-pr { font-size: 0.78rem; color: var(--primary); font-weight: 700; margin-top: 2px; }
+    .learn-ex-ar { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .fld-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 11px 0 5px;
+    }
+    .fld-hdr .fld-lbl { margin: 0; }
+    .key-cnt {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    textarea.fld-inp {
+      min-height: 58px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+
     /* Conversation Mode */
     .conv-banner {
       background: var(--primary-soft);
@@ -922,10 +1032,7 @@
           </div>
         </div>
 
-        <div id="tipBox" class="tip-strip hidden">
-          <span>💡</span>
-          <span id="tipTxt"></span>
-        </div>
+        <div id="tipBox" class="learn-card hidden"></div>
 
         <div class="res-toolbar">
           <button id="actSpk" class="act-btn"><span class="ico">🔊</span>استماع</button>
@@ -998,10 +1105,7 @@
           <div class="sub-title">🗣️ طريقة النطق</div>
           <div id="imgPronAr" class="pron-ar"></div>
         </div>
-        <div id="imgNoteBox" class="tip-strip hidden">
-          <span>💡</span>
-          <span id="imgNoteTxt"></span>
-        </div>
+        <div id="imgNoteBox" class="learn-card hidden"></div>
         <div class="res-toolbar" style="grid-template-columns:repeat(4,1fr);margin-top:10px;">
           <button id="imgSpkBtn" class="act-btn"><span class="ico">🔊</span>استماع</button>
           <button id="imgCopyBtn2" class="act-btn"><span class="ico">📋</span>نسخ</button>
@@ -1079,25 +1183,42 @@
     <div class="sheet-card">
       <div class="sheet-handle"></div>
       <div class="sheet-title">
-        <span>⚙️ إعدادات محرك الذكاء الاصطناعي</span>
+        <span>⚙️ مفاتيح الذكاء الاصطناعي (تدوير تلقائي)</span>
         <button id="closeSheetBtn" class="clear-btn" style="font-size:1rem;">✕</button>
       </div>
 
-      <label class="fld-lbl">مفتاح Gemini API (مجاني — الأفضل للعامية الإيرانية واللهجة العراقية)</label>
-      <input id="inpGemKey" type="password" class="fld-inp" placeholder="AIzaSy..." dir="ltr" />
+      <div class="sheet-hint" style="margin-top:0;margin-bottom:8px;">
+        🚀 <strong>لرفع السقف المجاني أضعافاً:</strong> ضع أكثر من مفتاح (مفتاح واحد في كل سطر) — التطبيق يوزّع الطلبات تلقائياً ويبدّل للمفتاح التالي فوراً إذا امتلأ حد أي مفتاح!
+      </div>
 
-      <label class="fld-lbl">مفتاح Groq API (مجاني وسريع جداً — بديل ممتاز)</label>
-      <input id="inpGroqKey" type="password" class="fld-inp" placeholder="gsk_..." dir="ltr" />
+      <div class="fld-hdr">
+        <label class="fld-lbl">مفاتيح Gemini API (مجاني — ممتاز للنصوص والصور والتعلّم)</label>
+        <span id="cntGem" class="key-cnt">0 مفتاح</span>
+      </div>
+      <textarea id="inpGemKey" rows="2" class="fld-inp" placeholder="AIzaSy... (مفتاح بكل سطر)" dir="ltr"></textarea>
+
+      <div class="fld-hdr">
+        <label class="fld-lbl">مفاتيح Groq API (مجاني — الأسرع للصوت والريلز أقل من ثانية!)</label>
+        <span id="cntGroq" class="key-cnt">0 مفتاح</span>
+      </div>
+      <textarea id="inpGroqKey" rows="2" class="fld-inp" placeholder="gsk_... (مفتاح بكل سطر)" dir="ltr"></textarea>
+
+      <div class="fld-hdr">
+        <label class="fld-lbl">مفاتيح Cerebras API (مجاني 1M توكن/يوم — سريع جداً)</label>
+        <span id="cntCer" class="key-cnt">0 مفتاح</span>
+      </div>
+      <textarea id="inpCerKey" rows="2" class="fld-inp" placeholder="csk-... (مفتاح بكل سطر)" dir="ltr"></textarea>
+
+      <div class="fld-hdr">
+        <label class="fld-lbl">مفاتيح OpenRouter API (نماذج مجانية :free احتياطية)</label>
+        <span id="cntOr" class="key-cnt">0 مفتاح</span>
+      </div>
+      <textarea id="inpOrKey" rows="2" class="fld-inp" placeholder="sk-or-... (مفتاح بكل سطر)" dir="ltr"></textarea>
 
       <label class="fld-lbl">رابط سيرفر خاص (اختياري)</label>
       <input id="inpSrvUrl" type="url" class="fld-inp" placeholder="https://your-server.com" dir="ltr" />
 
-      <div class="sheet-hint">
-        💡 التطبيق يعمل فوراً بدون أي مفتاح عبر «الترجمة السريعة المجانية» + قاموس العبارات بدون إنترنت.<br/>
-        وعند إضافة مفتاح <strong>Gemini</strong> أو <strong>Groq</strong> المجاني، تحصل على ترجمة عامية تهرانية احترافية + نطق عربي مشكّل + لهجة عراقية + فهم الـ Pinglish والأمثال!
-      </div>
-
-      <button id="saveCfgBtn" class="go-btn" style="width:100%;max-width:none;margin-top:14px;">حفظ الإعدادات ✓</button>
+      <button id="saveCfgBtn" class="go-btn" style="width:100%;max-width:none;margin-top:14px;">حفظ كل المفاتيح ✓</button>
     </div>
   </div>
 
@@ -1161,7 +1282,7 @@
       showPayload: null,
       convItems: [],
       pendingReqs: {},
-      cfg: { geminiKey: "", groqKey: "", serverUrl: "", dark: false },
+      cfg: { geminiKey: "", groqKey: "", cerebrasKey: "", openrouterKey: "", serverUrl: "", dark: false },
       favs: JSON.parse(localStorage.getItem("tf_favs") || "[]"),
       hist: JSON.parse(localStorage.getItem("tf_hist") || "[]"),
     };
@@ -1175,11 +1296,93 @@
       t._tm = setTimeout(() => t.classList.add("hidden"), 2200);
     }
 
+    function countKeys(str) {
+      if (!str) return 0;
+      const set = new Set(str.split(/[\r\n,;\s]+/).map((s) => s.trim()).filter((s) => s.length >= 10));
+      return set.size;
+    }
+
+    function updateKeyCounters() {
+      const g = countKeys($("inpGemKey").value);
+      const q = countKeys($("inpGroqKey").value);
+      const c = countKeys($("inpCerKey").value);
+      const o = countKeys($("inpOrKey").value);
+      $("cntGem").textContent = g ? `✓ ${g} مفتاح` : "0 مفتاح";
+      $("cntGroq").textContent = q ? `✓ ${q} مفتاح` : "0 مفتاح";
+      $("cntCer").textContent = c ? `✓ ${c} مفتاح` : "0 مفتاح";
+      $("cntOr").textContent = o ? `✓ ${o} مفتاح` : "0 مفتاح";
+    }
+
     function updateModeChip() {
-      const hasAi = !!(S.cfg.geminiKey || S.cfg.groqKey || S.cfg.serverUrl);
+      const total = countKeys(S.cfg.geminiKey) + countKeys(S.cfg.groqKey) + countKeys(S.cfg.cerebrasKey) + countKeys(S.cfg.openrouterKey);
+      const hasAi = total > 0 || !!S.cfg.serverUrl;
       const chip = $("modeChip");
       chip.classList.toggle("ai-on", hasAi);
-      chip.textContent = hasAi ? "✨ AI" : "⚡ سريع";
+      chip.textContent = total > 1 ? `✨ AI (${total})` : (hasAi ? "✨ AI" : "⚡ سريع");
+    }
+
+    function escHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    /** Renders the rich interactive Persian Learning Coach card (notes + rule + tappable vocab + bonus street example). */
+    function renderLearningBox(el, res) {
+      const note = (res.note || "").trim();
+      const rule = (res.colloquial_rule || "").trim();
+      const vocab = Array.isArray(res.vocab) ? res.vocab.filter((v) => v && v.fa) : [];
+      const ex = res.extra_example && res.extra_example.fa ? res.extra_example : null;
+
+      if (!note && !rule && !vocab.length && !ex) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+
+      let html = `<div class="learn-hdr"><span class="learn-title">🎓 تعلّم الفارسية من هذه الجملة</span><span class="muted-xs">اضغط أي كلمة للاستماع 🔊</span></div>`;
+      if (note) html += `<div class="learn-note">💡 ${escHtml(note)}</div>`;
+      if (rule) html += `<div class="learn-rule"><strong>📘 سر العامية الإيرانية:</strong> ${escHtml(rule)}</div>`;
+
+      if (vocab.length) {
+        html += `<div class="learn-sub">🧩 تفكيك أهم الكلمات والتعابير:</div><div class="vocab-list">`;
+        vocab.forEach((v, idx) => {
+          const formalHtml = (v.formal && v.formal.trim() && v.formal.trim() !== v.fa.trim())
+            ? `<span class="vocab-formal">رسمي: ${escHtml(v.formal)}</span>` : "";
+          html += `
+            <div class="vocab-row" data-vidx="${idx}">
+              <div>
+                <div><span class="vocab-fa">${escHtml(v.fa)}</span>${formalHtml}</div>
+                <div class="vocab-meta">${escHtml(v.ar || "")}${v.pron ? ` · <span class="vocab-pron">🗣️ ${escHtml(v.pron)}</span>` : ""}</div>
+              </div>
+              <button class="mini-spk" type="button">🔊</button>
+            </div>`;
+        });
+        html += `</div>`;
+      }
+
+      if (ex) {
+        html += `
+          <div class="learn-ex">
+            <div class="sub-title" style="margin-bottom:4px;">💬 مثال إضافي من الشارع الإيراني</div>
+            <div class="learn-ex-top">
+              <div class="learn-ex-fa">${escHtml(ex.fa)}</div>
+              <button class="mini-spk" type="button" data-exspk="1">🔊</button>
+            </div>
+            ${ex.pron ? `<div class="learn-ex-pr">🗣️ ${escHtml(ex.pron)}</div>` : ""}
+            ${ex.ar ? `<div class="learn-ex-ar">⬅️ ${escHtml(ex.ar)}</div>` : ""}
+          </div>`;
+      }
+
+      el.innerHTML = html;
+      el.classList.remove("hidden");
+
+      el.querySelectorAll(".vocab-row").forEach((row) => {
+        row.onclick = () => {
+          const item = vocab[Number(row.dataset.vidx)];
+          if (item && item.fa) speak(item.fa, "fa");
+        };
+      });
+      const exBtn = el.querySelector("[data-exspk]");
+      if (exBtn && ex) exBtn.onclick = () => speak(ex.fa, "fa");
     }
 
     window.onFloatingStateChanged = (running) => {
@@ -1241,9 +1444,7 @@
       const pr = (res.pronunciation_ar || "").trim();
       $("imgPronBox").classList.toggle("hidden", !pr);
       $("imgPronAr").textContent = pr;
-      const nt = (res.note || "").trim();
-      $("imgNoteBox").classList.toggle("hidden", !nt);
-      $("imgNoteTxt").textContent = nt;
+      renderLearningBox($("imgNoteBox"), res);
     };
 
     window.onNativeImageError = (msg) => {
@@ -1352,7 +1553,14 @@
     function renderMainResult(res) {
       $("resCard").classList.remove("hidden");
       $("resText").textContent = res.translation || "";
-      const modeMap = { ai_gemini: "Gemini AI", ai_groq: "Groq AI", server: "سيرفر خاص", quick_free: "الوضع السريع" };
+      const modeMap = {
+        ai_gemini: "Gemini AI",
+        ai_groq: "Groq AI",
+        ai_cerebras: "Cerebras AI",
+        ai_openrouter: "OpenRouter AI",
+        server: "سيرفر خاص",
+        quick_free: "الوضع السريع"
+      };
       $("resEngine").textContent = modeMap[res.mode] || "";
 
       if (res.direction === "ar_to_fa") {
@@ -1376,8 +1584,7 @@
         $("altVal").textContent = res.alt_translation || "";
       }
 
-      $("tipBox").classList.toggle("hidden", !(res.note && res.note.trim()));
-      $("tipTxt").textContent = res.note || "";
+      renderLearningBox($("tipBox"), res);
       refreshFavBtn();
     }
 
@@ -1640,9 +1847,15 @@
         haptic();
         $("inpGemKey").value = S.cfg.geminiKey || "";
         $("inpGroqKey").value = S.cfg.groqKey || "";
+        $("inpCerKey").value = S.cfg.cerebrasKey || "";
+        $("inpOrKey").value = S.cfg.openrouterKey || "";
         $("inpSrvUrl").value = S.cfg.serverUrl || "";
+        updateKeyCounters();
         $("settingsSheet").classList.remove("hidden");
       };
+      ["inpGemKey", "inpGroqKey", "inpCerKey", "inpOrKey"].forEach((id) => {
+        $(id).addEventListener("input", updateKeyCounters);
+      });
       const closeSheet = () => $("settingsSheet").classList.add("hidden");
       $("settingsBtn").onclick = openSheet;
       $("modeChip").onclick = openSheet;
@@ -1652,11 +1865,14 @@
         haptic();
         S.cfg.geminiKey = $("inpGemKey").value.trim();
         S.cfg.groqKey = $("inpGroqKey").value.trim();
+        S.cfg.cerebrasKey = $("inpCerKey").value.trim();
+        S.cfg.openrouterKey = $("inpOrKey").value.trim();
         S.cfg.serverUrl = $("inpSrvUrl").value.trim();
         try { B && B.saveConfig(JSON.stringify(S.cfg)); } catch {}
         updateModeChip();
         closeSheet();
-        toast("تم حفظ الإعدادات ✓");
+        const total = countKeys(S.cfg.geminiKey) + countKeys(S.cfg.groqKey) + countKeys(S.cfg.cerebrasKey) + countKeys(S.cfg.openrouterKey);
+        toast(total > 0 ? `تم حفظ ${total} مفتاح ذكاء اصطناعي بنجاح ✓` : "تم حفظ الإعدادات ✓");
       };
 
       $("swapBtn").onclick = () => {

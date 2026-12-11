@@ -37,6 +37,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -1108,6 +1109,8 @@ public class FloatingService extends Service {
                 final String translation = res.optString("translation", "").trim();
                 String pron = res.optString("pronunciation_ar", "").trim();
                 String note = res.optString("note", "").trim();
+                String rule = res.optString("colloquial_rule", "").trim();
+                JSONArray vocab = res.optJSONArray("vocab");
 
                 TextView trTv = new TextView(FloatingService.this);
                 trTv.setText(translation);
@@ -1131,8 +1134,43 @@ public class FloatingService extends Service {
                     ntTv.setText("💡 " + note);
                     ntTv.setTextColor(Color.parseColor("#FDE68A"));
                     ntTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                    ntTv.setLineSpacing(dp(3), 1.0f);
                     ntTv.setPadding(0, dp(7), 0, 0);
                     body.addView(ntTv);
+                }
+
+                if (!rule.isEmpty()) {
+                    TextView rlTv = new TextView(FloatingService.this);
+                    rlTv.setText("📘 سر العامية: " + rule);
+                    rlTv.setTextColor(Color.parseColor("#93C5FD"));
+                    rlTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+                    rlTv.setLineSpacing(dp(3), 1.0f);
+                    rlTv.setPadding(0, dp(6), 0, 0);
+                    body.addView(rlTv);
+                }
+
+                if (vocab != null && vocab.length() > 0) {
+                    StringBuilder vb = new StringBuilder("🧩 كلمات للتعلّم:");
+                    for (int i = 0; i < Math.min(vocab.length(), 4); i++) {
+                        JSONObject v = vocab.optJSONObject(i);
+                        if (v != null && !v.optString("fa", "").trim().isEmpty()) {
+                            vb.append("\n• ").append(v.optString("fa").trim());
+                            String fm = v.optString("formal", "").trim();
+                            if (!fm.isEmpty() && !fm.equals(v.optString("fa").trim())) {
+                                vb.append(" (رسمي: ").append(fm).append(")");
+                            }
+                            vb.append(" = ").append(v.optString("ar", "").trim());
+                            String vp = v.optString("pron", "").trim();
+                            if (!vp.isEmpty()) vb.append(" [").append(vp).append("]");
+                        }
+                    }
+                    TextView vbTv = new TextView(FloatingService.this);
+                    vbTv.setText(vb.toString());
+                    vbTv.setTextColor(Color.parseColor("#A7F3D0"));
+                    vbTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                    vbTv.setLineSpacing(dp(3), 1.0f);
+                    vbTv.setPadding(0, dp(6), 0, 0);
+                    body.addView(vbTv);
                 }
 
                 if (!extracted.isEmpty()) {
