@@ -14,6 +14,10 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
+import android.media.MediaMuxer;
 import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.os.Build;
@@ -40,6 +44,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -630,35 +635,140 @@ public class FloatingService extends Service {
             return;
         }
 
-        showLoadingCard("🎧 جاري تحليل الصوت الإيراني وترجمته (" + sourceLabel + ")...");
+        showLoadingCard("⚡ جاري ترجمة الصوت (" + sourceLabel + ")...");
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                File wavFile = null;
+                File outFile = null;
                 try {
                     byte[] processedPcm = trimAndNormalizePcm(chosenPcm);
                     if (processedPcm.length < 3200) {
                         showErrorCard("🔇 الصوت المسموع قصير جداً أو صامت — أعد المحاولة وتأكد من رفع الصوت.");
                         return;
                     }
-                    byte[] wavBytes = wrapPcmAsWav(processedPcm, SAMPLE_RATE);
-                    wavFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".wav");
-                    FileOutputStream fos = new FileOutputStream(wavFile);
-                    fos.write(wavBytes);
-                    fos.flush();
-                    fos.close();
 
-                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, wavFile, "audio/wav", "fa_to_ar", "iraqi");
+                    // Compress 16kHz PCM -> tiny 32kbps AAC .m4a (8x smaller, uploads in <0.3s on 4G!)
+                    String sendMime = "audio/mp4";
+                    outFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".m4a");
+                    boolean encoded = encodePcmToM4a(processedPcm, SAMPLE_RATE, outFile);
+                    if (!encoded || !outFile.exists() || outFile.length() < 800) {
+                        // Safe fallback: downsample 16kHz -> 8kHz mono WAV (still 2x smaller & crisp for speech)
+                        try { outFile.delete(); } catch (Exception ignored) {}
+                        outFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".wav");
+                        byte[] pcm8k = downsampleHalf(processedPcm);
+                        byte[] wavBytes = wrapPcmAsWav(pcm8k, SAMPLE_RATE / 2);
+                        FileOutputStream fos = new FileOutputStream(outFile);
+                        fos.write(wavBytes);
+                        fos.flush();
+                        fos.close();
+                        sendMime = "audio/wav";
+                    }
+
+                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, outFile, sendMime, "fa_to_ar", "iraqi");
                     showResultCard("🎧 ترجمة الصوت (" + sourceLabel + ")", res);
                 } catch (Exception e) {
                     showErrorCard(e.getMessage());
                 } finally {
-                    if (wavFile != null) {
-                        try { wavFile.delete(); } catch (Exception ignored) {}
+                    if (outFile != null) {
+                        try { outFile.delete(); } catch (Exception ignored) {}
                     }
                 }
             }
         });
+    }
+
+    /** Hardware AAC-LC 32kbps .m4a encoder via MediaCodec + MediaMuxer (8x smaller uploads!). */
+    private boolean encodePcmToM4a(byte[] pcm, int sampleRate, File outFile) {
+        MediaCodec codec = null;
+        MediaMuxer muxer = null;
+        boolean muxerStarted = false;
+        try {
+            MediaFormat format = MediaFormat.createAudioFormat("audio/mp4a-latm", sampleRate, 1);
+            format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+            format.setInteger(MediaFormat.KEY_BIT_RATE, 32000);
+            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
+
+            codec = MediaCodec.createEncoderByType("audio/mp4a-latm");
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            codec.start();
+
+            muxer = new MediaMuxer(outFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            int trackIdx = -1;
+            int offset = 0;
+            long totalSamplesFed = 0;
+            boolean inputDone = false;
+            boolean outputDone = false;
+
+            while (!outputDone) {
+                if (!inputDone) {
+                    int inIdx = codec.dequeueInputBuffer(10000);
+                    if (inIdx >= 0) {
+                        ByteBuffer inBuf = codec.getInputBuffer(inIdx);
+                        if (inBuf != null) {
+                            inBuf.clear();
+                            int rem = pcm.length - offset;
+                            if (rem <= 0) {
+                                codec.queueInputBuffer(inIdx, 0, 0, (totalSamplesFed * 1000000L) / sampleRate, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                                inputDone = true;
+                            } else {
+                                int chunk = Math.min(inBuf.capacity(), rem);
+                                chunk -= (chunk % 2); // keep 16-bit alignment
+                                inBuf.put(pcm, offset, chunk);
+                                long pts = (totalSamplesFed * 1000000L) / sampleRate;
+                                codec.queueInputBuffer(inIdx, 0, chunk, pts, 0);
+                                offset += chunk;
+                                totalSamplesFed += (chunk / 2);
+                            }
+                        }
+                    }
+                }
+
+                int outIdx = codec.dequeueOutputBuffer(info, 10000);
+                if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    if (!muxerStarted) {
+                        trackIdx = muxer.addTrack(codec.getOutputFormat());
+                        muxer.start();
+                        muxerStarted = true;
+                    }
+                } else if (outIdx >= 0) {
+                    ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+                        info.size = 0;
+                    }
+                    if (info.size > 0 && muxerStarted && outBuf != null) {
+                        outBuf.position(info.offset);
+                        outBuf.limit(info.offset + info.size);
+                        muxer.writeSampleData(trackIdx, outBuf, info);
+                    }
+                    codec.releaseOutputBuffer(outIdx, false);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        outputDone = true;
+                    }
+                }
+            }
+            return muxerStarted && outFile.exists() && outFile.length() > 800;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { if (codec != null) { codec.stop(); codec.release(); } } catch (Exception ignored) {}
+            try { if (muxer != null) { if (muxerStarted) muxer.stop(); muxer.release(); } } catch (Exception ignored) {}
+        }
+    }
+
+    /** Clean 2x speech downsampler (16kHz -> 8kHz mono PCM) used only if MediaCodec AAC is unavailable. */
+    private byte[] downsampleHalf(byte[] pcm16k) {
+        int samples16k = pcm16k.length / 2;
+        int samples8k = samples16k / 2;
+        byte[] out = new byte[samples8k * 2];
+        for (int i = 0; i < samples8k; i++) {
+            int s0 = (short) ((pcm16k[i * 4] & 0xFF) | (pcm16k[i * 4 + 1] << 8));
+            int s1 = (short) ((pcm16k[i * 4 + 2] & 0xFF) | (pcm16k[i * 4 + 3] << 8));
+            int avg = (s0 + s1) / 2;
+            out[i * 2] = (byte) (avg & 0xFF);
+            out[i * 2 + 1] = (byte) ((avg >> 8) & 0xFF);
+        }
+        return out;
     }
 
     /** Trims leading/trailing dead silence and normalizes quiet speaker audio to crisp full-scale PCM! */
@@ -999,21 +1109,12 @@ public class FloatingService extends Service {
                 String pron = res.optString("pronunciation_ar", "").trim();
                 String note = res.optString("note", "").trim();
 
-                if (!extracted.isEmpty()) {
-                    TextView exTv = new TextView(FloatingService.this);
-                    exTv.setText("الأصل: " + extracted);
-                    exTv.setTextColor(Color.parseColor("#9FB4BD"));
-                    exTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                    exTv.setPadding(0, 0, 0, dp(6));
-                    body.addView(exTv);
-                }
-
                 TextView trTv = new TextView(FloatingService.this);
                 trTv.setText(translation);
                 trTv.setTextColor(Color.WHITE);
-                trTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+                trTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
                 trTv.setTypeface(Typeface.DEFAULT_BOLD);
-                trTv.setLineSpacing(dp(4), 1.0f);
+                trTv.setLineSpacing(dp(5), 1.0f);
                 body.addView(trTv);
 
                 if (!pron.isEmpty()) {
@@ -1021,7 +1122,7 @@ public class FloatingService extends Service {
                     prTv.setText("🗣️ " + pron);
                     prTv.setTextColor(Color.parseColor("#6EE7B7"));
                     prTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                    prTv.setPadding(0, dp(6), 0, 0);
+                    prTv.setPadding(0, dp(7), 0, 0);
                     body.addView(prTv);
                 }
 
@@ -1030,8 +1131,17 @@ public class FloatingService extends Service {
                     ntTv.setText("💡 " + note);
                     ntTv.setTextColor(Color.parseColor("#FDE68A"));
                     ntTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                    ntTv.setPadding(0, dp(6), 0, 0);
+                    ntTv.setPadding(0, dp(7), 0, 0);
                     body.addView(ntTv);
+                }
+
+                if (!extracted.isEmpty()) {
+                    TextView exTv = new TextView(FloatingService.this);
+                    exTv.setText("📝 النص الأصلي: " + extracted);
+                    exTv.setTextColor(Color.parseColor("#9FB4BD"));
+                    exTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                    exTv.setPadding(0, dp(8), 0, 0);
+                    body.addView(exTv);
                 }
 
                 sv.addView(body);

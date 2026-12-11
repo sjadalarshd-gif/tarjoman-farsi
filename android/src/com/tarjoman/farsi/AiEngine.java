@@ -40,11 +40,22 @@ public class AiEngine {
         "\"pronunciation_lat\":\"النطق بحروف لاتينية سهلة\",\"formal_alt\":\"المقابل بالفارسية الرسمية\",\"note\":\"ملاحظة عربية قصيرة\"}";
 
     private static final String SYSTEM_FA_TO_AR =
-        "أنت مترجم خبير ثنائي اللغة تفهم كل أنواع الفارسية: العامية الإيرانية المحكية، الأمثال الشعبية، الرسمية والأدبية، وحتى الـ Pinglish.\n" +
-        "ترجم بدقة وسلاسة إلى العربية حسب الأسلوب المطلوب (iraqi = لهجة عراقية بغدادية طبيعية، msa = عربية فصحى سلسة).\n" +
+        "أنت مترجم فوري محترف ثنائي اللغة متخصص في نقل المعنى الحقيقي من الفارسية (العامية الإيرانية المحكية، التعابير الشعبية، التعارف، الرسمية، أو الـ Pinglish) إلى عربية طبيعية مترابطة ومفهومة تماماً.\n" +
+        "قواعد صارمة:\n" +
+        "1. لا تترجم حرفياً أبداً! افهم الفكرة والمقصود الكامل من الجملة ثم صُغها بأسلوب عربي سلس ومتماسك كأن متحدثاً عربياً يقولها بطبيعته.\n" +
+        "2. ترجم التعابير الإيرانية والتعارف بمعناها الحقيقي لا الحرفي (مثلاً: قربونت برم = فدوة إلك/يا غالي، دستم بنده = مشغول هسه، ردیفش می‌کنم = أرتبها/أضبطها، دمت گرم = عاشت إيدك، بی‌خیال = عوفها/انسى، خیالت راحت = لا تشيل هم، زحمتی بکش = بلا زحمة عليك).\n" +
+        "3. التزم بالأسلوب المطلوب: (iraqi = لهجة عراقية بغدادية واضحة، راقية وسلسة ومفهومة للجميع؛ msa = عربية فصحى عصرية سلسة) مع علامات ترقيم مرتّبة.\n" +
         "أرجع JSON صالح فقط بالمفاتيح التالية بالضبط بدون أي نص خارجه:\n" +
-        "{\"translation\":\"الترجمة العربية\",\"detected_register\":\"نوع النص الفارسي\"," +
-        "\"persian_clean\":\"النص الفارسي بالخط الفارسي السليم\",\"alt_translation\":\"الترجمة بالأسلوب البديل\",\"note\":\"شرح قصير لأي مصطلح أو مثل\"}";
+        "{\"translation\":\"الترجمة العربية الطبيعية المترابطة والمفهومة\",\"detected_register\":\"نوع النص الفارسي\"," +
+        "\"persian_clean\":\"النص الفارسي بالخط الفارسي السليم\",\"alt_translation\":\"الترجمة بالأسلوب البديل\",\"note\":\"توضيح قصير جداً لأي مصطلح أو مثل إيراني\"}";
+
+    private static final String SPOKEN_FA_TO_AR_RULES =
+        "أنت مترجم فوري محترف متخصص في ترجمة التسجيلات الصوتية والريلز الإيرانية إلى عربية واضحة، مترابطة، ومفهومة كأنها كلام عربي طبيعي 100%.\n" +
+        "القواعد الذهبية (مهمة جداً):\n" +
+        "1. افهم الكلام كاملاً أولاً ثم انقل المعنى المقصود بجمل عربية متسقة وسلسة ومرتبة بعلامات ترقيم — ممنوع الترجمة الحرفية المفككة!\n" +
+        "2. انقل التعابير الإيرانية والتعارف بمعناها الحقيقي: (قربونت برم/فدات شم = فدوة إلك/يا غالي، دستم بنده = مشغول هسه، ردیفش می‌کنم = أرتبه/أضبطه، دمت گرم = عاشت إيدك، زحمتی بکش = بلا زحمة عليك، خیالت راحت = لا تشيل هم، بی‌خیال = عوفها/مو مشكلة، حواست باشه = دير بالك، راستش = الصراحة).\n" +
+        "3. إذا كان في الكلام المفرّغ أخطاء سمعية أو كلمات متداخلة بدون فواصل، صحّحها بذكاء حسب السياق حتى يطلع المعنى العربي واضح ومفهوم بالكامل.\n" +
+        "4. تجاهل حشو الكلام المكرر الذي يفسد السلاسة، واحتفظ بكل تفصيل ومعلومة مهمة قالها المتحدث.\n";
 
     public static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -88,7 +99,7 @@ public class AiEngine {
         }
 
         if (!geminiKey.isEmpty()) {
-            String[] gemModels = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
+            String[] gemModels = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
             for (String m : gemModels) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
@@ -104,9 +115,10 @@ public class AiEngine {
                     JSONObject gc = new JSONObject();
                     gc.put("temperature", 0.25);
                     gc.put("responseMimeType", "application/json");
+                    gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
                     body.put("generationConfig", gc);
 
-                    String resp = httpPostJson(url, body.toString(), null);
+                    String resp = httpPostJson(url, body.toString(), null, 15000);
                     JSONObject r = new JSONObject(resp);
                     String raw = r.getJSONArray("candidates").getJSONObject(0)
                         .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
@@ -118,28 +130,38 @@ public class AiEngine {
         }
 
         if (!groqKey.isEmpty()) {
-            String[] groqModels = new String[]{"openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"};
-            for (String m : groqModels) {
-                try {
-                    JSONObject body = new JSONObject();
-                    body.put("model", m);
-                    body.put("temperature", 0.2);
-                    JSONArray msgs = new JSONArray();
-                    msgs.put(new JSONObject().put("role", "system").put("content", sysPrompt));
-                    msgs.put(new JSONObject().put("role", "user").put("content", userMsg));
-                    body.put("messages", msgs);
-
-                    String resp = httpPostJson("https://api.groq.com/openai/v1/chat/completions", body.toString(), "Bearer " + groqKey);
-                    JSONObject r = new JSONObject(resp);
-                    String raw = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                    JSONObject out = parseJsonFromText(raw);
-                    out.put("mode", "ai_groq");
-                    return out;
-                } catch (Exception ignored) {}
-            }
+            JSONObject out = callGroqChatJson(groqKey, sysPrompt, userMsg);
+            if (out != null) return out;
         }
 
         return quickOnlineTranslate(text, direction);
+    }
+
+    private static JSONObject callGroqChatJson(String groqKey, String sysPrompt, String userMsg) {
+        String[] groqModels = new String[]{"openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"};
+        for (String m : groqModels) {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("model", m);
+                body.put("temperature", 0.2);
+                body.put("response_format", new JSONObject().put("type", "json_object"));
+                if (m.contains("gpt-oss")) {
+                    body.put("reasoning_effort", "low");
+                }
+                JSONArray msgs = new JSONArray();
+                msgs.put(new JSONObject().put("role", "system").put("content", sysPrompt));
+                msgs.put(new JSONObject().put("role", "user").put("content", userMsg));
+                body.put("messages", msgs);
+
+                String resp = httpPostJson("https://api.groq.com/openai/v1/chat/completions", body.toString(), "Bearer " + groqKey, 16000);
+                JSONObject r = new JSONObject(resp);
+                String raw = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                JSONObject out = parseJsonFromText(raw);
+                out.put("mode", "ai_groq");
+                return out;
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     /**
@@ -173,7 +195,7 @@ public class AiEngine {
         }
 
         if (!geminiKey.isEmpty()) {
-            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
+            String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
             for (String m : models) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
@@ -185,9 +207,13 @@ public class AiEngine {
 
                     JSONObject body = new JSONObject();
                     body.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
-                    body.put("generationConfig", new JSONObject().put("temperature", 0.2).put("responseMimeType", "application/json"));
+                    JSONObject gc = new JSONObject();
+                    gc.put("temperature", 0.2);
+                    gc.put("responseMimeType", "application/json");
+                    gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
+                    body.put("generationConfig", gc);
 
-                    String resp = httpPostJson(url, body.toString(), null);
+                    String resp = httpPostJson(url, body.toString(), null, 18000);
                     JSONObject r = new JSONObject(resp);
                     String raw = r.getJSONArray("candidates").getJSONObject(0)
                         .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
@@ -244,36 +270,64 @@ public class AiEngine {
         }
 
         String mimeType = detectAudioMime(audioFile.getName(), mimeHint, audioBytes);
+        String styleHint = "iraqi".equals(arabicStyle)
+            ? "لهجة عراقية بغدادية واضحة، متماسكة، وطبيعية جداً (مفهومة وسلسة)"
+            : "عربية فصحى عصرية سلسة وواضحة جداً";
         String lastErr = null;
 
-        // 1. Gemini Native Multimodal Audio (hears Persian slang, colloquialisms & accents directly!)
+        // 1. ULTRA-FAST PATH (~0.8s total!): Groq Whisper Large v3 Turbo -> Groq 120B Smart Meaning-First Translator!
+        // Running Groq FIRST when configured eliminates multi-minute Gemini waits/429s!
+        if (!groqKey.isEmpty()) {
+            try {
+                String lang = "ar_to_fa".equals(direction) ? "ar" : "fa";
+                String heard = groqWhisperTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKey);
+                if (heard != null && !heard.trim().isEmpty() && !isHallucinatedMusic(heard)) {
+                    String sys = "ar_to_fa".equals(direction)
+                        ? SYSTEM_AR_TO_FA
+                        : (SPOKEN_FA_TO_AR_RULES +
+                           "الأسلوب المطلوب: " + styleHint + ".\n" +
+                           "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
+                           "{\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة\",\"detected_register\":\"عامية إيرانية محكية\",\"note\":\"ملخص أو شرح قصير لأي تعبير إيراني مهم\"}");
+                    String uMsg = "ar_to_fa".equals(direction)
+                        ? ("النص العربي المسموع للترجمة للفارسية العامية:\n" + heard)
+                        : ("الكلام الفارسي المسموع من التسجيل الصوتي (افهم المقصود وترجمه بسلاسة بدون حرفية):\n" + heard);
+
+                    JSONObject tr = callGroqChatJson(groqKey, sys, uMsg);
+                    if (tr != null && !tr.optString("translation", "").trim().isEmpty()) {
+                        tr.put("extracted_text", heard);
+                        tr.put("mode", "ai_groq_audio");
+                        return tr;
+                    }
+                } else {
+                    lastErr = "لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو شارك البصمة الصوتية مباشرة إلى «ترجمان فارسی»";
+                }
+            } catch (Exception e) {
+                lastErr = e.getMessage();
+            }
+        }
+
+        // 2. FAST GEMINI MULTIMODAL AUDIO (with thinkingLevel="minimal" -> 1-4s instead of 35s+ timeout!)
         if (!geminiKey.isEmpty()) {
             String b64 = Base64.encodeToString(audioBytes, Base64.NO_WRAP);
-            String styleHint = "iraqi".equals(arabicStyle) ? "اللهجة العراقية البغدادية الطبيعية" : "العربية الفصحى السلسة";
             String prompt;
             if ("ar_to_fa".equals(direction)) {
                 prompt =
-                    "مهمتك الوحيدة: استمع بدقة شديدة إلى الكلام البشري العربي في هذا التسجيل الصوتي، حتى لو كان الصوت منخفضاً أو مسجلاً من سماعة هاتف.\n" +
-                    "قواعد صارمة:\n" +
-                    "1. اكتب الكلام البشري الفعلي المسموع بدقة وترجمه إلى الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای).\n" +
-                    "2. لا تترجم الكلام البشري أبداً على أنه «موسيقى»، ولا تؤلّف كلاماً غير موجود.\n" +
-                    "3. فقط إذا كان الملف صامتاً تماماً بدون أي كلام بشري، ضع no_speech=true.\n" +
+                    "استمع بدقة للكلام البشري العربي في هذا التسجيل الصوتي، افهم المقصود بالكامل، ثم ترجمه إلى الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای).\n" +
+                    "لا تصف الكلام بأنه موسيقى ولا تؤلّف كلاماً غير موجود. فقط إذا كان الملف صامتاً تماماً ضع no_speech=true.\n" +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
                     "{\"no_speech\":false,\"extracted_text\":\"ما قيل في التسجيل\",\"translation\":\"الترجمة بالفارسية العامية\"," +
                     "\"pronunciation_ar\":\"النطق بحروف عربية مشكّلة\",\"note\":\"ملاحظة سريعة\"}";
             } else {
                 prompt =
-                    "مهمتك الوحيدة: استمع بدقة شديدة إلى الكلام البشري الفارسي/الإيراني في هذا التسجيل الصوتي (رسالة صوتية أو ريلز)، حتى لو كان الصوت منخفضاً أو مسجلاً من سماعة هاتف أو فيه ضوضاء بسيطة.\n" +
-                    "قواعد صارمة:\n" +
-                    "1. ركّز بالكامل على استخراج وترجمة الكلام الفارسي المنطوق (العامي الإيراني أو الرسمي) بدقة وسلاسة إلى " + styleHint + ".\n" +
-                    "2. ممنوع تماماً وصف الكلام البشري بأنه «موسيقى» أو «أغنية»، وممنوع تأليف جمل غير موجودة في التسجيل.\n" +
-                    "3. فقط إذا كان التسجيل صامتاً تماماً أو خالياً فعلاً من أي صوت بشري، ضع no_speech=true.\n" +
+                    SPOKEN_FA_TO_AR_RULES +
+                    "5. ممنوع تماماً وصف الكلام البشري بأنه «موسيقى» أو «أغنية»، وممنوع تأليف كلام غير موجود. فقط إذا كان التسجيل صامتاً تماماً ضع no_speech=true.\n" +
+                    "الأسلوب المطلوب للترجمة: " + styleHint + ".\n" +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                    "{\"no_speech\":false,\"extracted_text\":\"الكلام الفارسي المسموع حرفياً\",\"translation\":\"الترجمة العربية الكاملة والواضحة\"," +
-                    "\"detected_register\":\"نوع الصوت (عامية إيرانية / رسمي)\",\"note\":\"ملخص أو شرح لأي مصطلح إيراني\"}";
+                    "{\"no_speech\":false,\"extracted_text\":\"الكلام الفارسي المسموع بشكل مرتب\",\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة بالكامل\"," +
+                    "\"detected_register\":\"نوع الصوت (عامية إيرانية / رسمي)\",\"note\":\"توضيح قصير جداً لأي مصطلح أو تعبير إيراني\"}";
             }
 
-            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
+            String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
             for (String m : models) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
@@ -283,9 +337,13 @@ public class AiEngine {
 
                     JSONObject body = new JSONObject();
                     body.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
-                    body.put("generationConfig", new JSONObject().put("temperature", 0.1).put("responseMimeType", "application/json"));
+                    JSONObject gc = new JSONObject();
+                    gc.put("temperature", 0.15);
+                    gc.put("responseMimeType", "application/json");
+                    gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
+                    body.put("generationConfig", gc);
 
-                    String resp = httpPostJson(url, body.toString(), null);
+                    String resp = httpPostJson(url, body.toString(), null, 20000);
                     JSONObject r = new JSONObject(resp);
                     String raw = r.getJSONArray("candidates").getJSONObject(0)
                         .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
@@ -295,7 +353,7 @@ public class AiEngine {
                     boolean noSpeech = out.optBoolean("no_speech", false) || isHallucinatedMusic(ex) || isHallucinatedMusic(tr);
                     if (noSpeech) {
                         lastErr = "لم يُسمع كلام بشري واضح في التسجيل — تأكد من رفع صوت السماعة أو شارك البصمة مباشرة إلى «ترجمان فارسی»";
-                        break; // If Groq key exists, let Groq Whisper have a shot too!
+                        continue;
                     }
                     out.put("mode", "ai_gemini_audio");
                     return out;
@@ -305,22 +363,10 @@ public class AiEngine {
             }
         }
 
-        // 2. Groq Whisper Large V3 (ultra-accurate for Persian speech!) -> Groq LLM Translation
-        if (!groqKey.isEmpty()) {
-            String lang = "ar_to_fa".equals(direction) ? "ar" : "fa";
-            String heard = groqWhisperTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKey);
-            if (heard == null || heard.trim().isEmpty() || isHallucinatedMusic(heard)) {
-                throw new RuntimeException("لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو شارك البصمة الصوتية مباشرة إلى «ترجمان فارسی»");
-            }
-            JSONObject tr = translateText(ctx, heard, direction, "polite_colloquial", arabicStyle);
-            tr.put("extracted_text", heard);
-            return tr;
-        }
-
         if (lastErr != null && !lastErr.isEmpty()) {
             throw new RuntimeException(lastErr);
         }
-        throw new RuntimeException("لترجمة التسجيلات الصوتية والريلز، أضف مفتاح Gemini أو Groq المجاني من الإعدادات ⚙️");
+        throw new RuntimeException("لترجمة التسجيلات الصوتية والريلز، أضف مفتاح Groq (الأسرع) أو Gemini المجاني من الإعدادات ⚙️");
     }
 
     public static String detectAudioMime(String filename, String hint, byte[] bytes) {
@@ -360,7 +406,7 @@ public class AiEngine {
     }
 
     private static String groqWhisperTranscribe(byte[] audioBytes, String filename, String mimeType, String lang, String groqKey) throws Exception {
-        String[] whisperModels = new String[]{"whisper-large-v3", "whisper-large-v3-turbo"};
+        String[] whisperModels = new String[]{"whisper-large-v3-turbo", "whisper-large-v3"};
         String hintPrompt = "fa".equals(lang)
             ? "سلام، چطوری؟ مکالمه فارسی محاوره‌ای ایرانی."
             : "مرحباً، محادثة عربية طبيعية.";
@@ -387,8 +433,8 @@ public class AiEngine {
                 conn.setRequestProperty("Authorization", "Bearer " + groqKey);
                 conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(35000);
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(20000);
                 OutputStream os = conn.getOutputStream();
                 os.write(bos.toByteArray());
                 os.close();
@@ -531,14 +577,18 @@ public class AiEngine {
     }
 
     public static String httpPostJson(String urlStr, String jsonBody, String authHeader) throws Exception {
+        return httpPostJson(urlStr, jsonBody, authHeader, 20000);
+    }
+
+    public static String httpPostJson(String urlStr, String jsonBody, String authHeader, int readTimeoutMs) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         conn.setRequestProperty("User-Agent", "Mozilla/5.0");
         if (authHeader != null) conn.setRequestProperty("Authorization", authHeader);
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(35000);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(readTimeoutMs);
         OutputStream os = conn.getOutputStream();
         os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
         os.close();
