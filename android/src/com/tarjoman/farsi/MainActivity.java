@@ -969,11 +969,30 @@ public class MainActivity extends Activity {
                 public void run() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         Window w = getWindow();
-                        w.setStatusBarColor(Color.parseColor(dark ? "#0D1518" : "#0B6B5C"));
-                        w.setNavigationBarColor(Color.parseColor(dark ? "#131E23" : "#FFFFFF"));
+                        w.setStatusBarColor(Color.parseColor(dark ? "#0A1014" : "#F6F5F0"));
+                        w.setNavigationBarColor(Color.parseColor(dark ? "#121B21" : "#FFFFFF"));
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            View decor = w.getDecorView();
+                            int flags = decor.getSystemUiVisibility();
+                            if (dark) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            decor.setSystemUiVisibility(flags);
+                        }
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String getClipboardText() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this);
+                    return cs != null ? cs.toString() : "";
+                }
+            } catch (Exception ignored) {}
+            return "";
         }
 
         @JavascriptInterface
