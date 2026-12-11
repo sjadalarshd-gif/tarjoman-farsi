@@ -397,6 +397,38 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    .ctx-fix-banner {
+      margin-top: 8px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(11, 107, 92, 0.3);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 0.77rem;
+      color: var(--primary);
+      font-weight: 700;
+      line-height: 1.55;
+    }
+    .ai-mic-pill {
+      border: 1.5px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 11px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .ai-mic-pill.listening {
+      background: #DC2626;
+      border-color: #FEF08A;
+      color: #fff;
+      animation: pulse 1.1s infinite;
+    }
     .tip-strip {
       margin-top: 10px;
       background: var(--gold-soft);
@@ -995,9 +1027,11 @@
           <button id="clrBtn" class="clear-btn hidden">مسح ✕</button>
         </div>
         <textarea id="srcInput" rows="3" placeholder="مثال: شلونك خويه؟ شكد سعر هذا؟" spellcheck="false"></textarea>
+        <div id="ctxFixBanner" class="ctx-fix-banner hidden"></div>
         <div id="quickSamples" class="quick-samples"></div>
-        <div class="input-bar">
-          <button id="micBtn" class="mic-pill">🎙️ تحدّث</button>
+        <div class="input-bar" style="gap:7px;">
+          <button id="micBtn" class="mic-pill" title="إملاء حي + تصحيح تلقائي بالسياق">🎙️ تحدّث</button>
+          <button id="aiMicBtn" class="ai-mic-pill" title="استماع شمولي بالذكاء الاصطناعي (الأدق للعراقية والفارسية)">🧠 استماع AI</button>
           <button id="goBtn" class="go-btn">
             <span id="goTxt">ترجم الآن</span>
             <span id="goSpin" class="spin hidden"></span>
@@ -1506,11 +1540,13 @@
       });
     }
 
-    function callNativeTranslate(text, dir, pTone, aStyle) {
+    function callNativeTranslate(text, dir, pTone, aStyle, fromSpeech, speechAlts) {
       return new Promise((resolve, reject) => {
         const reqId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         S.pendingReqs[reqId] = { resolve, reject };
-        if (B && B.translateAsync) {
+        if (fromSpeech && B && B.translateSpeechAsync) {
+          B.translateSpeechAsync(reqId, text, speechAlts || "", dir, pTone, aStyle);
+        } else if (B && B.translateAsync) {
           B.translateAsync(reqId, text, dir, pTone, aStyle);
         } else {
           reject(new Error("التطبيق يعمل على أندرويد فقط"));
@@ -1527,16 +1563,34 @@
       if (p) { delete S.pendingReqs[reqId]; p.reject(new Error(msg)); }
     };
 
-    async function runMainTranslate() {
+    function showContextFixBanner(raw, corrected, note) {
+      const b = $("ctxFixBanner");
+      if (!b) return;
+      if (corrected && raw && corrected.trim() !== raw.trim()) {
+        b.innerHTML = `✨ <strong>تم تصحيح الكلام من السياق:</strong> ${escHtml(corrected)}${note ? `<div style="font-weight:600;opacity:0.85;margin-top:2px;">(${escHtml(note)})</div>` : ""}`;
+        b.classList.remove("hidden");
+      } else {
+        b.classList.add("hidden");
+      }
+    }
+
+    async function runMainTranslate(fromSpeech, speechAlts) {
       const text = $("srcInput").value.trim();
       if (!text) { toast("اكتب عبارة أولاً"); return; }
       haptic();
+      $("ctxFixBanner").classList.add("hidden");
       $("goBtn").disabled = true;
-      $("goTxt").textContent = "جاري الترجمة...";
+      $("goTxt").textContent = fromSpeech ? "تصحيح وترجمة..." : "جاري الترجمة...";
       $("goSpin").classList.remove("hidden");
       try {
-        const data = await callNativeTranslate(text, S.dir, S.pTone, S.aStyle);
-        const entry = { id: Date.now(), source: text, direction: S.dir, ...data };
+        const data = await callNativeTranslate(text, S.dir, S.pTone, S.aStyle, !!fromSpeech, speechAlts || "");
+        let finalSrc = text;
+        if (fromSpeech && data.corrected_source && data.corrected_source.trim() && data.corrected_source.trim() !== text) {
+          finalSrc = data.corrected_source.trim();
+          $("srcInput").value = finalSrc;
+          showContextFixBanner(text, finalSrc, data.correction_note || "");
+        }
+        const entry = { id: Date.now(), source: finalSrc, direction: S.dir, ...data };
         S.lastRes = entry;
         renderMainResult(entry);
         S.hist = [entry, ...S.hist.filter((h) => h.source !== entry.source)].slice(0, 40);
@@ -1555,7 +1609,9 @@
       $("resText").textContent = res.translation || "";
       const modeMap = {
         ai_gemini: "Gemini AI",
+        ai_gemini_audio: "Gemini Audio AI",
         ai_groq: "Groq AI",
+        ai_groq_audio: "Whisper + Groq AI",
         ai_cerebras: "Cerebras AI",
         ai_openrouter: "OpenRouter AI",
         server: "سيرفر خاص",
@@ -1630,24 +1686,73 @@
       }
     };
 
-    window.onNativeSpeechFinal = async (spoken, mode) => {
+    window.onNativeSpeechFinal = async (spoken, mode, alternatives) => {
       if (!spoken) return;
       if (mode === "main") {
         $("srcInput").value = spoken;
         $("clrBtn").classList.remove("hidden");
-        runMainTranslate();
+        runMainTranslate(true, alternatives || "");
       } else if (mode === "conv_ar" || mode === "conv_fa") {
         const dir = mode === "conv_ar" ? "ar_to_fa" : "fa_to_ar";
-        toast("جاري الترجمة الفورية...");
+        toast("✨ جاري التصحيح السياقي والترجمة...");
         try {
-          const data = await callNativeTranslate(spoken, dir, S.pTone, S.aStyle);
-          S.convItems.push({ who: mode === "conv_ar" ? "me" : "other", dir, orig: spoken, ...data });
+          const data = await callNativeTranslate(spoken, dir, S.pTone, S.aStyle, true, alternatives || "");
+          const cleanOrig = (data.corrected_source && data.corrected_source.trim()) ? data.corrected_source.trim() : spoken;
+          const fixedTag = cleanOrig !== spoken ? "✨ " : "";
+          S.convItems.push({ who: mode === "conv_ar" ? "me" : "other", dir, orig: fixedTag + cleanOrig, ...data });
           renderConv();
           speak(data.translation, dir === "ar_to_fa" ? "fa" : "ar");
         } catch (e) {
           toast("تعذرت الترجمة: " + e.message);
         }
       }
+    };
+
+    // Holistic Full-Sentence AI Voice Listening Callbacks (🧠 استماع AI)
+    window.onNativeAiVoiceState = (active) => {
+      const btn = $("aiMicBtn");
+      btn.classList.toggle("listening", !!active);
+      btn.textContent = active ? "⏹️ 0:00 …" : "🧠 استماع AI";
+    };
+    window.onNativeAiVoiceMeter = (timeStr, bars) => {
+      const btn = $("aiMicBtn");
+      if (btn.classList.contains("listening")) {
+        btn.textContent = `⏹️ ${timeStr} ${bars}`;
+      }
+    };
+    window.onNativeAiVoiceProcessing = () => {
+      $("ctxFixBanner").classList.add("hidden");
+      $("goBtn").disabled = true;
+      $("goTxt").textContent = "🧠 تحليل سياقي...";
+      $("goSpin").classList.remove("hidden");
+    };
+    window.onNativeAiVoiceResult = (data) => {
+      $("goBtn").disabled = false;
+      $("goTxt").textContent = "ترجم الآن";
+      $("goSpin").classList.add("hidden");
+      const src = (data.corrected_source || data.extracted_text || "").trim();
+      const raw = (data.raw_heard || "").trim();
+      if (src) {
+        $("srcInput").value = src;
+        $("clrBtn").classList.remove("hidden");
+      }
+      if (raw && src && raw !== src) {
+        showContextFixBanner(raw, src, data.correction_note || "تصحيح شمولي من السياق");
+      } else if (src) {
+        $("ctxFixBanner").innerHTML = `🧠 <strong>استماع شمولي ذكي:</strong> تم فهم الجملة كاملة من السياق بدقة عالية ✓`;
+        $("ctxFixBanner").classList.remove("hidden");
+      }
+      const entry = { id: Date.now(), source: src, direction: S.dir, ...data };
+      S.lastRes = entry;
+      renderMainResult(entry);
+      S.hist = [entry, ...S.hist.filter((h) => h.source !== entry.source)].slice(0, 40);
+      localStorage.setItem("tf_hist", JSON.stringify(S.hist));
+    };
+    window.onNativeAiVoiceError = (msg) => {
+      $("goBtn").disabled = false;
+      $("goTxt").textContent = "ترجم الآن";
+      $("goSpin").classList.add("hidden");
+      toast(msg || "تعذّر الاستماع الذكي");
     };
 
     function renderConv() {
@@ -1893,19 +1998,26 @@
         haptic();
         $("srcInput").value = "";
         $("clrBtn").classList.add("hidden");
+        $("ctxFixBanner").classList.add("hidden");
         $("resCard").classList.add("hidden");
       };
 
       $("goBtn").onclick = () => {
-        if ($("micBtn").classList.contains("listening") && B && B.stopVoiceInput) {
+        if ($("aiMicBtn").classList.contains("listening") && B && B.toggleAiVoiceListen) {
+          B.toggleAiVoiceListen(S.dir, S.pTone, S.aStyle);
+        } else if ($("micBtn").classList.contains("listening") && B && B.stopVoiceInput) {
           B.stopVoiceInput(true);
         } else {
-          runMainTranslate();
+          runMainTranslate(false, "");
         }
       };
       $("micBtn").onclick = () => {
         haptic();
         B && B.toggleVoiceInput(S.dir === "ar_to_fa" ? "ar" : "fa", "main");
+      };
+      $("aiMicBtn").onclick = () => {
+        haptic();
+        B && B.toggleAiVoiceListen(S.dir, S.pTone, S.aStyle);
       };
       $("convArBtn").onclick = () => { haptic(); B && B.toggleVoiceInput("ar", "conv_ar"); };
       $("convFaBtn").onclick = () => { haptic(); B && B.toggleVoiceInput("fa", "conv_fa"); };

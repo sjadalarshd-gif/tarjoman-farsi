@@ -44,6 +44,14 @@ public class AiEngine {
     private static final Map<String, Long> keyCooldowns = new ConcurrentHashMap<String, Long>();
     private static final Map<String, AtomicInteger> rrCounters = new ConcurrentHashMap<String, AtomicInteger>();
 
+    private static final String SPEECH_REPAIR_BLOCK =
+        "مهمة تصحيح الكلام المسموع من السياق (مثل ميزة تيليغرام الذكية — إلزامية قبل الترجمة!):\n" +
+        "النص القادم جاء من المايكروفون/التعرّف الصوتي وغالباً يحتوي على كلمة أو أكثر سمعها الجهاز بشكل خاطئ أو متشابه صوتياً.\n" +
+        "1. اقرأ الجملة كاملة أولاً وافهم المعنى الحقيقي المقصود من السياق الكامل.\n" +
+        "2. افحص «البدائل السمعية» إن وُجدت، لأن الكلمة الصحيحة (خاصة أسماء الأماكن الإيرانية/العراقية مثل ساحة آزادي، بازار، مشهد، أو كلمات اللهجة العراقية/الفارسية العامية) غالباً موجودة فيها.\n" +
+        "3. صحّح كل كلمة مسموعة خطأ إلى الكلمة الصحيحة المقصودة صوتياً وسياقياً (مثلاً: «شدد»←«شكد»، «لصاحب أزادي»←«لساحة آزادي»، «تخلص شوية»←«تخفض شوية»، «قربون تبرم»←«قربونت برم»، «تقروب»←«تا غروب»).\n" +
+        "4. ضع الجملة النظيفة المصحّحة في \"corrected_source\"، وضع \"was_corrected\":true فقط إذا صحّحت كلمة حقيقية (وإلا false)، واشرح التصحيح باختصار بالعربية في \"correction_note\"، ثم ترجم الجملة **بعد تصحيحها** بدقة!\n";
+
     private static final String LEARNING_LANG_LOCK =
         "قاعدة لغوية صارمة جداً لركن التعلّم: المستخدم عربي يتعلم الفارسية، لذلك يجب أن تكون لغة الشرح في الحقول (note و colloquial_rule و vocab[].ar و extra_example.ar) باللغة العربية 100% دائماً في كلا الاتجاهين (عربي←فارسي وفارسي←عربي)! " +
         "ممنوع تماماً كتابة الشرح أو المعنى بالفارسية (تُكتب الكلمات الفارسية فقط داخل الحقول fa و formal أو بين قوسين كمثال أثناء الشرح بالعربية).\n";
@@ -143,10 +151,14 @@ public class AiEngine {
     }
 
     public static JSONObject translateText(Context ctx, String text, String direction, String persianTone, String arabicStyle) throws Exception {
+        return translateText(ctx, text, direction, persianTone, arabicStyle, false, null);
+    }
+
+    public static JSONObject translateText(Context ctx, String text, String direction, String persianTone, String arabicStyle, boolean fromSpeech, String speechAlternatives) throws Exception {
         SharedPreferences p = prefs(ctx);
         String serverUrl = p.getString("serverUrl", "").trim();
 
-        if (!serverUrl.isEmpty()) {
+        if (!serverUrl.isEmpty() && !fromSpeech) {
             try {
                 String ep = serverUrl.endsWith("/") ? serverUrl + "api/translate" : serverUrl + "/api/translate";
                 JSONObject req = new JSONObject();
@@ -164,6 +176,10 @@ public class AiEngine {
         }
 
         String sysPrompt = "ar_to_fa".equals(direction) ? SYSTEM_AR_TO_FA : SYSTEM_FA_TO_AR;
+        if (fromSpeech) {
+            sysPrompt = SPEECH_REPAIR_BLOCK + sysPrompt +
+                "\nأضف إلى الـ JSON أيضاً المفاتيح الثلاثة التالية بدقة: \"corrected_source\":\"النص المصحح بعد الإصلاح السياقي\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير بالعربية لما تم تصحيحه إن وُجد وإلا فارغ\".";
+        }
         String userMsg;
         if ("ar_to_fa".equals(direction)) {
             String toneHint = "casual".equals(persianTone)
@@ -175,6 +191,9 @@ public class AiEngine {
                 ? "iraqi (لهجة عراقية بغدادية واضحة وطبيعية)"
                 : "msa (عربية فصحى عصرية سلسة وطبيعية)";
             userMsg = "الأسلوب العربي المطلوب: " + styleHint + "\nالنص الفارسي للترجمة:\n" + text;
+        }
+        if (fromSpeech && speechAlternatives != null && !speechAlternatives.trim().isEmpty()) {
+            userMsg += "\nبدائل سمعية محتملة التقطها المايكروفون (استعن بها لاختيار الكلمة الصحيحة سياقياً):\n" + speechAlternatives.trim();
         }
 
         // 1. Gemini Multi-Key Pool
@@ -474,6 +493,10 @@ public class AiEngine {
     }
 
     public static JSONObject translateAudioFile(Context ctx, File audioFile, String mimeHint, String direction, String arabicStyle) throws Exception {
+        return translateAudioFile(ctx, audioFile, mimeHint, direction, "polite_colloquial", arabicStyle);
+    }
+
+    public static JSONObject translateAudioFile(Context ctx, File audioFile, String mimeHint, String direction, String persianTone, String arabicStyle) throws Exception {
         byte[] audioBytes = readFileBytes(audioFile);
         if (audioBytes.length < 800) {
             throw new RuntimeException("التسجيل قصير جداً أو لم يُسمع صوت واضح");
@@ -483,9 +506,12 @@ public class AiEngine {
         String styleHint = "iraqi".equals(arabicStyle)
             ? "لهجة عراقية بغدادية واضحة، متماسكة، وطبيعية جداً (مفهومة وسلسة)"
             : "عربية فصحى عصرية سلسة وواضحة جداً";
+        String toneHint = "casual".equals(persianTone)
+            ? "عامية إيرانية ودودة (مع الأصدقاء والشباب)"
+            : "عامية إيرانية مهذبة (بصيغة شما، للسوق والغرباء)";
         String lastErr = null;
 
-        // 1. ULTRA-FAST PATH (~0.8s total!): Groq Multi-Key Whisper Turbo -> Smart Meaning-First Translator
+        // 1. ULTRA-FAST HOLISTIC AUDIO PATH (~0.9s total!): Groq Multi-Key Whisper Large v3 -> 120B Contextual Proofreader + Translator
         List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
         if (!groqKeys.isEmpty()) {
             try {
@@ -493,16 +519,18 @@ public class AiEngine {
                 String heard = groqWhisperPoolTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKeys);
                 if (heard != null && !heard.trim().isEmpty() && !isHallucinatedMusic(heard)) {
                     String sys = "ar_to_fa".equals(direction)
-                        ? SYSTEM_AR_TO_FA
-                        : (SPOKEN_FA_TO_AR_RULES +
+                        ? (SPEECH_REPAIR_BLOCK + SYSTEM_AR_TO_FA +
+                           "\nأضف إلى الـ JSON أيضاً: \"corrected_source\":\"النص العربي المصحح سياقياً\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير للتصحيح إن وُجد\".")
+                        : (SPEECH_REPAIR_BLOCK + SPOKEN_FA_TO_AR_RULES +
                            LEARNING_LANG_LOCK +
                            "الأسلوب المطلوب: " + styleHint + ".\n" +
                            "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                           "{\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة\",\"detected_register\":\"عامية إيرانية محكية\"," +
+                           "{\"corrected_source\":\"النص الفارسي بعد التصحيح السياقي\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير بالعربية إن تم تصحيح كلمة سمعياً\"," +
+                           "\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة\",\"detected_register\":\"عامية إيرانية محكية\"," +
                            LEARNING_SCHEMA_HINT + "}");
                     String uMsg = "ar_to_fa".equals(direction)
-                        ? ("النص العربي المسموع للترجمة للفارسية العامية:\n" + heard)
-                        : ("الكلام الفارسي المسموع من التسجيل الصوتي (افهم المقصود وترجمه بسلاسة بدون حرفية، وفكّك أهم الكلمات لتعليم المستخدم):\n" + heard);
+                        ? ("درجة الأسلوب المطلوب: " + toneHint + "\nالنص العربي المسموع من التسجيل (صحّح أي خطأ سمعي من السياق أولاً ثم ترجمه للفارسية العامية):\n" + heard)
+                        : ("الكلام الفارسي المسموع من التسجيل (صحّح أي خطأ سمعي من السياق أولاً، افهم المقصود وترجمه بسلاسة بدون حرفية، وفكّك أهم الكلمات بالعربية):\n" + heard);
 
                     JSONObject tr = callGroqChatPool(groqKeys, sys, uMsg);
                     if (tr == null) {
@@ -517,40 +545,44 @@ public class AiEngine {
                         if (!gemKeys.isEmpty()) tr = callGeminiTextPool(gemKeys, sys, uMsg);
                     }
                     if (tr != null && !tr.optString("translation", "").trim().isEmpty()) {
-                        tr.put("extracted_text", heard);
+                        String cleanSrc = tr.optString("corrected_source", "").trim();
+                        tr.put("extracted_text", !cleanSrc.isEmpty() ? cleanSrc : heard);
+                        tr.put("raw_heard", heard);
                         tr.put("mode", "ai_groq_audio");
                         return tr;
                     }
                 } else {
-                    lastErr = "لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو شارك البصمة الصوتية مباشرة إلى «ترجمان فارسی»";
+                    lastErr = "لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو أعد المحاولة بوضوح";
                 }
             } catch (Exception e) {
                 lastErr = e.getMessage();
             }
         }
 
-        // 2. FAST GEMINI MULTI-KEY MULTIMODAL AUDIO (thinkingLevel="minimal")
+        // 2. FAST GEMINI MULTI-KEY MULTIMODAL AUDIO (hears entire sentence holistically!)
         List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
         if (!gemKeys.isEmpty()) {
             String b64 = Base64.encodeToString(audioBytes, Base64.NO_WRAP);
             String prompt;
             if ("ar_to_fa".equals(direction)) {
                 prompt =
-                    "استمع بدقة للكلام البشري العربي في هذا التسجيل الصوتي، افهم المقصود بالكامل، ثم ترجمه إلى الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای).\n" +
+                    "استمع لكامل التسجيل الصوتي العربي (بلهجة عراقية أو فصحى) بشكل شمولي، وافهم السياق كاملاً لتصحيح أي كلمة غير واضحة صوتياً، ثم ترجمه إلى الفارسية العامية الإيرانية اليومية (" + toneHint + ").\n" +
                     "لا تصف الكلام بأنه موسيقى ولا تؤلّف كلاماً غير موجود. فقط إذا كان الملف صامتاً تماماً ضع no_speech=true.\n" +
                     LEARNING_LANG_LOCK +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                    "{\"no_speech\":false,\"extracted_text\":\"ما قيل في التسجيل\",\"translation\":\"الترجمة بالفارسية العامية\"," +
-                    "\"pronunciation_ar\":\"النطق بحروف عربية مشكّلة\"," + LEARNING_SCHEMA_HINT + "}";
+                    "{\"no_speech\":false,\"extracted_text\":\"الجملة العربية الكاملة المسموعة والمصحّحة سياقياً\",\"corrected_source\":\"الجملة العربية الكاملة المسموعة والمصحّحة سياقياً\",\"was_corrected\":false," +
+                    "\"translation\":\"الترجمة بالفارسية العامية\",\"pronunciation_ar\":\"النطق بحروف عربية مشكّلة\",\"pronunciation_lat\":\"النطق بحروف لاتينية\",\"formal_alt\":\"المقابل الرسمي\"," +
+                    LEARNING_SCHEMA_HINT + "}";
             } else {
                 prompt =
                     SPOKEN_FA_TO_AR_RULES +
-                    "5. ممنوع تماماً وصف الكلام البشري بأنه «موسيقى» أو «أغنية»، وممنوع تأليف كلام غير موجود. فقط إذا كان التسجيل صامتاً تماماً ضع no_speech=true.\n" +
+                    "5. استمع لكامل التسجيل بشكل شمولي وافهم السياق لتصحيح أي كلمة غير واضحة صوتياً قبل الترجمة. ممنوع تماماً وصف الكلام البشري بأنه «موسيقى» أو تأليف كلام غير موجود. فقط إذا كان التسجيل صامتاً تماماً ضع no_speech=true.\n" +
                     LEARNING_LANG_LOCK +
                     "الأسلوب المطلوب للترجمة: " + styleHint + ".\n" +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                    "{\"no_speech\":false,\"extracted_text\":\"الكلام الفارسي المسموع بشكل مرتب\",\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة بالكامل\"," +
-                    "\"detected_register\":\"نوع الصوت (عامية إيرانية / رسمي)\"," + LEARNING_SCHEMA_HINT + "}";
+                    "{\"no_speech\":false,\"extracted_text\":\"الكلام الفارسي المسموع والمصحّح سياقياً\",\"corrected_source\":\"الكلام الفارسي المسموع والمصحّح سياقياً\",\"was_corrected\":false," +
+                    "\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة بالكامل\"," +
+                    "\"detected_register\":\"نوع الصوت (عامية إيرانية / رسمي)\",\"alt_translation\":\"الترجمة بالأسلوب البديل\"," + LEARNING_SCHEMA_HINT + "}";
             }
 
             String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
@@ -636,10 +668,11 @@ public class AiEngine {
     }
 
     private static String groqWhisperPoolTranscribe(byte[] audioBytes, String filename, String mimeType, String lang, List<String> groqKeys) throws Exception {
-        String[] whisperModels = new String[]{"whisper-large-v3-turbo", "whisper-large-v3"};
+        // whisper-large-v3 first for maximum Iraqi Arabic & Tehrani Persian phonetic accuracy (~0.44s!), turbo fallback!
+        String[] whisperModels = new String[]{"whisper-large-v3", "whisper-large-v3-turbo"};
         String hintPrompt = "fa".equals(lang)
-            ? "سلام، چطوری؟ مکالمه فارسی محاوره‌ای ایرانی."
-            : "مرحباً، محادثة عربية طبيعية.";
+            ? "سلام، چطوری؟ قربونت برم، می‌خوام برم میدون آزادی. مکالمه فارسی محاوره‌ای ایرانی."
+            : "سلام خويه، شلونك؟ شكد سعر هذا؟ أريد أروح لساحة آزادي. محادثة عراقية وعربية طبيعية.";
         Exception lastErr = null;
 
         for (String groqKey : groqKeys) {

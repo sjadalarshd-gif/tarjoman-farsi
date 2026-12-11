@@ -11,8 +11,11 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.media.AudioAttributes;
+import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioRecord;
 import android.media.MediaPlayer;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -57,10 +60,12 @@ public class MainActivity extends Activity {
     private static final int REQ_AUDIO_PERM = 9101;
     private static final int REQ_FLOAT_AUDIO_PERM = 9102;
     private static final int REQ_OVERLAY_PERM = 9103;
+    private static final int REQ_AI_MIC_PERM = 9104;
     private static final int REQ_SPEECH_FALLBACK = 9001;
     private static final int REQ_PICK_IMAGE = 9201;
     private static final int REQ_CAMERA_IMAGE = 9202;
     private static final int REQ_PICK_AUDIO = 9203;
+    private static final int AI_SAMPLE_RATE = 16000;
 
     private boolean webReady = false;
     private Intent pendingShareIntent = null;
@@ -75,9 +80,43 @@ public class MainActivity extends Activity {
     private String listeningLang = "ar";
     private String listeningMode = "main";
     private final StringBuilder accumulatedSpeech = new StringBuilder();
+    private final StringBuilder speechAlternatives = new StringBuilder();
     private String lastPartialChunk = "";
     private String pendingPermLang = null;
     private String pendingPermMode = null;
+
+    // Holistic Full-Sentence AI Mic Recorder (🧠 استماع AI)
+    private volatile boolean isAiRecording = false;
+    private AudioRecord aiMicRecorder;
+    private ByteArrayOutputStream aiMicPcm;
+    private Thread aiMicThread;
+    private volatile int aiLivePeak = 0;
+    private volatile int aiMaxPeak = 0;
+    private long aiRecStartMs = 0L;
+    private String aiRecDir = "ar_to_fa";
+    private String aiRecPTone = "polite_colloquial";
+    private String aiRecAStyle = "iraqi";
+    private String pendingAiDir = null;
+    private String pendingAiPTone = null;
+    private String pendingAiAStyle = null;
+
+    private final Runnable aiMeterTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAiRecording) return;
+            long sec = (System.currentTimeMillis() - aiRecStartMs) / 1000L;
+            if (sec >= 60) {
+                stopAiVoiceAndTranslate();
+                return;
+            }
+            int live = aiLivePeak;
+            String bars = live < 160 ? "…" : (live < 900 ? "▂" : (live < 3000 ? "▂▄" : (live < 9000 ? "▂▄▆" : "▂▄▆█")));
+            String t = String.format("%d:%02d", sec / 60, sec % 60);
+            evalJs("window.onNativeAiVoiceMeter && window.onNativeAiVoiceMeter(" + JSONObject.quote(t) + "," + JSONObject.quote(bars) + ");");
+            aiLivePeak = (int) (aiLivePeak * 0.55f);
+            mainHandler.postDelayed(this, 180);
+        }
+    };
 
     private String pendingImgDir = "fa_to_ar";
     private String pendingImgStyle = "iraqi";
@@ -174,6 +213,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (isAiRecording) {
+            stopAiVoiceQuietly();
+            evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(false);");
+            return;
+        }
         if (isContinuousListening) {
             stopContinuousListeningInternal(false);
             return;
@@ -211,6 +255,13 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_FLOAT_AUDIO_PERM) {
             // Proceed to start floating bubble even if user declined mic (screen/write still work!)
             ensureOverlayAndStartFloating();
+        } else if (requestCode == REQ_AI_MIC_PERM) {
+            if (granted && pendingAiDir != null) {
+                startAiVoiceInternal(pendingAiDir, pendingAiPTone, pendingAiAStyle);
+            } else {
+                Toast.makeText(this, "الرجاء السماح بصلاحية المايكروفون", Toast.LENGTH_SHORT).show();
+            }
+            pendingAiDir = null;
         }
     }
 
@@ -351,6 +402,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopAiVoiceQuietly();
         destroyRecognizer();
         if (tts != null) {
             tts.stop();
@@ -419,7 +471,9 @@ public class MainActivity extends Activity {
                 }
 
                 destroyRecognizer();
+                stopAiVoiceQuietly();
                 accumulatedSpeech.setLength(0);
+                speechAlternatives.setLength(0);
                 lastPartialChunk = "";
                 isContinuousListening = true;
 
@@ -455,6 +509,18 @@ public class MainActivity extends Activity {
                                 if (accumulatedSpeech.length() > 0) accumulatedSpeech.append(" ");
                                 accumulatedSpeech.append(chunk);
                                 lastPartialChunk = "";
+                                // Capture Top-4 N-Best acoustic alternatives for Telegram-style contextual repair!
+                                if (list.size() > 1) {
+                                    if (speechAlternatives.length() > 0) speechAlternatives.append(" | ");
+                                    int lim = Math.min(list.size(), 4);
+                                    for (int i = 1; i < lim; i++) {
+                                        String alt = list.get(i).trim();
+                                        if (!alt.isEmpty() && !alt.equals(chunk)) {
+                                            speechAlternatives.append(alt);
+                                            if (i + 1 < lim) speechAlternatives.append(" / ");
+                                        }
+                                    }
+                                }
                                 evalJs("window.onNativeSpeechPartial(" + JSONObject.quote(accumulatedSpeech.toString()) + "," + JSONObject.quote(listeningMode) + ");");
                             }
                         }
@@ -511,6 +577,8 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, loc);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, loc);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L);
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 8000L);
@@ -528,6 +596,7 @@ public class MainActivity extends Activity {
                     lastPartialChunk = "";
                 }
                 final String finalText = accumulatedSpeech.toString().trim();
+                final String alts = speechAlternatives.toString().trim();
                 final String mode = listeningMode;
                 if (speechRecognizer != null) {
                     try { speechRecognizer.stopListening(); speechRecognizer.cancel(); speechRecognizer.destroy(); } catch (Exception ignored) {}
@@ -535,10 +604,158 @@ public class MainActivity extends Activity {
                 }
                 evalJs("window.onNativeSpeechState(false, " + JSONObject.quote(mode) + ");");
                 if (triggerTranslate && !finalText.isEmpty()) {
-                    evalJs("window.onNativeSpeechFinal(" + JSONObject.quote(finalText) + "," + JSONObject.quote(mode) + ");");
+                    evalJs("window.onNativeSpeechFinal(" + JSONObject.quote(finalText) + "," + JSONObject.quote(mode) + "," + JSONObject.quote(alts) + ");");
                 }
             }
         });
+    }
+
+    // ---- HOLISTIC FULL-SENTENCE AI MIC RECORDER (🧠 استماع AI) ----
+    private void startAiVoiceInternal(final String dir, final String pTone, final String aStyle) {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    pendingAiDir = dir;
+                    pendingAiPTone = pTone;
+                    pendingAiAStyle = aStyle;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AI_MIC_PERM);
+                    return;
+                }
+                destroyRecognizer();
+                stopAiVoiceQuietly();
+                releasePlayer();
+                if (tts != null) { try { tts.stop(); } catch (Exception ignored) {} }
+
+                aiRecDir = dir != null ? dir : "ar_to_fa";
+                aiRecPTone = pTone != null ? pTone : "polite_colloquial";
+                aiRecAStyle = aStyle != null ? aStyle : "iraqi";
+                aiMicPcm = new ByteArrayOutputStream();
+                aiLivePeak = 0;
+                aiMaxPeak = 0;
+
+                int minBuf = AudioRecord.getMinBufferSize(AI_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                if (minBuf <= 0) minBuf = 4096;
+                final int bufSize = Math.max(minBuf * 2, 4096);
+
+                int[] sources = new int[]{
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    MediaRecorder.AudioSource.CAMCORDER,
+                    MediaRecorder.AudioSource.MIC
+                };
+                for (int src : sources) {
+                    try {
+                        AudioRecord ar = new AudioRecord(src, AI_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize);
+                        if (ar.getState() == AudioRecord.STATE_INITIALIZED) {
+                            aiMicRecorder = ar;
+                            break;
+                        }
+                        ar.release();
+                    } catch (Exception ignored) {}
+                }
+                if (aiMicRecorder == null) {
+                    Toast.makeText(MainActivity.this, "تعذّر تشغيل المايكروفون", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                isAiRecording = true;
+                aiRecStartMs = System.currentTimeMillis();
+                try {
+                    aiMicRecorder.startRecording();
+                } catch (Exception e) {
+                    stopAiVoiceQuietly();
+                    Toast.makeText(MainActivity.this, "تعذّر بدء التسجيل", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                aiMicThread = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        byte[] buf = new byte[bufSize];
+                        while (isAiRecording) {
+                            int n;
+                            try { n = aiMicRecorder.read(buf, 0, buf.length); }
+                            catch (Exception e) { break; }
+                            if (n > 0) {
+                                aiMicPcm.write(buf, 0, n);
+                                int peak = 0;
+                                for (int i = 0; i + 1 < n; i += 2) {
+                                    int s = (buf[i] & 0xFF) | (buf[i + 1] << 8);
+                                    int a = s < 0 ? -s : s;
+                                    if (a > peak) peak = a;
+                                }
+                                if (peak > aiLivePeak) aiLivePeak = peak;
+                                if (peak > aiMaxPeak) aiMaxPeak = peak;
+                            } else if (n < 0) break;
+                        }
+                    }
+                });
+                aiMicThread.start();
+
+                evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(true);");
+                mainHandler.removeCallbacks(aiMeterTick);
+                mainHandler.postDelayed(aiMeterTick, 180);
+            }
+        });
+    }
+
+    private void stopAiVoiceAndTranslate() {
+        mainHandler.removeCallbacks(aiMeterTick);
+        final int peak = aiMaxPeak;
+        final String dir = aiRecDir;
+        final String pTone = aiRecPTone;
+        final String aStyle = aiRecAStyle;
+        stopAiVoiceQuietly();
+        evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(false);");
+
+        final byte[] rawPcm = aiMicPcm != null ? aiMicPcm.toByteArray() : new byte[0];
+        aiMicPcm = null;
+
+        if (rawPcm.length < 3200 || peak < 160) {
+            evalJs("window.onNativeAiVoiceError && window.onNativeAiVoiceError('لم يُسمع صوت واضح — تحدّث بصوت أوضح ثم اضغط إيقاف');");
+            return;
+        }
+
+        evalJs("window.onNativeAiVoiceProcessing && window.onNativeAiVoiceProcessing();");
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                File outFile = null;
+                try {
+                    byte[] cleanPcm = AudioDsp.trimAndNormalizePcm(rawPcm, AI_SAMPLE_RATE);
+                    if (cleanPcm.length < 3200) {
+                        evalJs("window.onNativeAiVoiceError && window.onNativeAiVoiceError('التسجيل قصير جداً أو صامت');");
+                        return;
+                    }
+                    String[] mimeOut = new String[]{"audio/mp4"};
+                    outFile = AudioDsp.writeCompactAudio(getCacheDir(), "ai_mic", cleanPcm, AI_SAMPLE_RATE, mimeOut);
+                    JSONObject res = AiEngine.translateAudioFile(MainActivity.this, outFile, mimeOut[0], dir, pTone, aStyle);
+                    evalJs("window.onNativeAiVoiceResult && window.onNativeAiVoiceResult(" + res.toString() + ");");
+                } catch (Exception e) {
+                    String msg = e.getMessage() != null ? e.getMessage() : "تعذّرت ترجمة الصوت";
+                    evalJs("window.onNativeAiVoiceError && window.onNativeAiVoiceError(" + JSONObject.quote(msg) + ");");
+                } finally {
+                    if (outFile != null) { try { outFile.delete(); } catch (Exception ignored) {} }
+                }
+            }
+        });
+    }
+
+    private void stopAiVoiceQuietly() {
+        isAiRecording = false;
+        mainHandler.removeCallbacks(aiMeterTick);
+        if (aiMicRecorder != null) {
+            try { aiMicRecorder.stop(); } catch (Exception ignored) {}
+        }
+        if (aiMicThread != null) {
+            try { aiMicThread.join(400); } catch (Exception ignored) {}
+            aiMicThread = null;
+        }
+        if (aiMicRecorder != null) {
+            try { aiMicRecorder.release(); } catch (Exception ignored) {}
+            aiMicRecorder = null;
+        }
     }
 
     // ---- 4-TIER TTS PLAYBACK ----
@@ -881,12 +1098,34 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void toggleAiVoiceListen(final String direction, final String persianTone, final String arabicStyle) {
+            if (isAiRecording) stopAiVoiceAndTranslate();
+            else startAiVoiceInternal(direction, persianTone, arabicStyle);
+        }
+
+        @JavascriptInterface
         public void translateAsync(final String reqId, final String text, final String direction, final String persianTone, final String arabicStyle) {
             executor.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        JSONObject result = AiEngine.translateText(MainActivity.this, text, direction, persianTone, arabicStyle);
+                        JSONObject result = AiEngine.translateText(MainActivity.this, text, direction, persianTone, arabicStyle, false, null);
+                        evalJs("window.onNativeTranslateSuccess(" + JSONObject.quote(reqId) + "," + result.toString() + ");");
+                    } catch (Exception e) {
+                        String msg = e.getMessage() != null ? e.getMessage() : "تعذّر الاتصال بالإنترنت";
+                        evalJs("window.onNativeTranslateError(" + JSONObject.quote(reqId) + "," + JSONObject.quote(msg) + ");");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void translateSpeechAsync(final String reqId, final String text, final String alternatives, final String direction, final String persianTone, final String arabicStyle) {
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject result = AiEngine.translateText(MainActivity.this, text, direction, persianTone, arabicStyle, true, alternatives);
                         evalJs("window.onNativeTranslateSuccess(" + JSONObject.quote(reqId) + "," + result.toString() + ");");
                     } catch (Exception e) {
                         String msg = e.getMessage() != null ? e.getMessage() : "تعذّر الاتصال بالإنترنت";
