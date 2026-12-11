@@ -601,29 +601,6 @@ public class MainActivity extends Activity {
                                     }
                                 }
                                 evalJs("window.onNativeSpeechPartial(" + JSONObject.quote(accumulatedSpeech.toString()) + "," + JSONObject.quote(listeningMode) + ");");
-                                // Also run live Telegram-style contextual proofread in background while user keeps speaking!
-                                if ("main".equals(listeningMode) && accumulatedSpeech.length() >= 8) {
-                                    final String snapRaw = accumulatedSpeech.toString();
-                                    final String langForFix = listeningLang;
-                                    executor.execute(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            try {
-                                                List<String> gks = AiEngine.getOrderedKeys(MainActivity.this, "groqKey");
-                                                JSONObject fx = AiEngine.quickContextProofread(MainActivity.this, snapRaw, langForFix, gks);
-                                                if (fx != null && isContinuousListening) {
-                                                    String corr = fx.optString("corrected", "").trim();
-                                                    String hint = fx.optString("fix_hint", "").trim();
-                                                    if (!corr.isEmpty()) {
-                                                        boolean chg = !corr.equals(snapRaw);
-                                                        evalJs("window.onNativeAiLiveText && window.onNativeAiLiveText("
-                                                            + JSONObject.quote(snapRaw) + "," + JSONObject.quote(corr) + "," + chg + "," + JSONObject.quote(hint) + ");");
-                                                    }
-                                                }
-                                            } catch (Exception ignored) {}
-                                        }
-                                    });
-                                }
                             }
                         }
                         if (isContinuousListening) {
@@ -1085,6 +1062,7 @@ public class MainActivity extends Activity {
                 JSONObject obj = new JSONObject();
                 obj.put("geminiKey", p.getString("geminiKey", ""));
                 obj.put("groqKey", p.getString("groqKey", ""));
+                obj.put("deepgramKey", p.getString("deepgramKey", ""));
                 obj.put("cerebrasKey", p.getString("cerebrasKey", ""));
                 obj.put("openrouterKey", p.getString("openrouterKey", ""));
                 obj.put("serverUrl", p.getString("serverUrl", ""));
@@ -1100,6 +1078,7 @@ public class MainActivity extends Activity {
                 SharedPreferences.Editor ed = AiEngine.prefs(MainActivity.this).edit();
                 if (obj.has("geminiKey")) ed.putString("geminiKey", obj.optString("geminiKey", "").trim());
                 if (obj.has("groqKey")) ed.putString("groqKey", obj.optString("groqKey", "").trim());
+                if (obj.has("deepgramKey")) ed.putString("deepgramKey", obj.optString("deepgramKey", "").trim());
                 if (obj.has("cerebrasKey")) ed.putString("cerebrasKey", obj.optString("cerebrasKey", "").trim());
                 if (obj.has("openrouterKey")) ed.putString("openrouterKey", obj.optString("openrouterKey", "").trim());
                 if (obj.has("serverUrl")) ed.putString("serverUrl", obj.optString("serverUrl", "").trim());
@@ -1115,8 +1094,8 @@ public class MainActivity extends Activity {
                 public void run() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         Window w = getWindow();
-                        w.setStatusBarColor(Color.parseColor(dark ? "#0A1014" : "#F6F5F0"));
-                        w.setNavigationBarColor(Color.parseColor(dark ? "#121B21" : "#FFFFFF"));
+                        w.setStatusBarColor(Color.parseColor(dark ? "#000000" : "#F5F9FB"));
+                        w.setNavigationBarColor(Color.parseColor(dark ? "#000000" : "#F5F9FB"));
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                             View decor = w.getDecorView();
                             int flags = decor.getSystemUiVisibility();

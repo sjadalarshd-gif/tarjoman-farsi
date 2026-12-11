@@ -279,12 +279,12 @@ public class FloatingService extends Service {
         container.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         bubbleIcon = new TextView(this);
-        bubbleIcon.setText("ع⇄ف");
-        bubbleIcon.setTextColor(Color.WHITE);
-        bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        bubbleIcon.setText("∞");
+        bubbleIcon.setTextColor(Color.parseColor("#22D3EE"));
+        bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         bubbleIcon.setTypeface(Typeface.DEFAULT_BOLD);
         bubbleIcon.setGravity(Gravity.CENTER);
-        bubbleIcon.setBackground(roundRect(Color.parseColor("#0B6E5E"), Color.parseColor("#F2B830"), dp(2), 27));
+        bubbleIcon.setBackground(roundRect(Color.parseColor("#060A0D"), Color.parseColor("#22D3EE"), dp(2), 27));
         if (Build.VERSION.SDK_INT >= 21) bubbleIcon.setElevation(dp(8));
 
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(52), dp(52));
@@ -296,7 +296,7 @@ public class FloatingService extends Service {
         recBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
         recBadge.setTypeface(Typeface.DEFAULT_BOLD);
         recBadge.setPadding(dp(11), dp(7), dp(11), dp(7));
-        recBadge.setBackground(roundRect(Color.parseColor("#EB991B1B"), Color.parseColor("#FDE047"), dp(1), 18));
+        recBadge.setBackground(roundRect(Color.parseColor("#F0060A0D"), Color.parseColor("#22D3EE"), dp(1), 18));
         recBadge.setVisibility(View.GONE);
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -306,12 +306,12 @@ public class FloatingService extends Service {
         });
         container.addView(recBadge, badgeLp);
 
-        // Expandable obsidian-glass action dock
+        // Expandable pure-obsidian + electric-turquoise action dock
         menuPill = new LinearLayout(this);
         menuPill.setOrientation(LinearLayout.HORIZONTAL);
         menuPill.setGravity(Gravity.CENTER_VERTICAL);
         menuPill.setPadding(dp(7), dp(6), dp(7), dp(6));
-        menuPill.setBackground(roundRect(Color.parseColor("#F40E171C"), Color.parseColor("#25424D"), dp(1), 24));
+        menuPill.setBackground(roundRect(Color.parseColor("#F6060A0D"), Color.parseColor("#1D3E48"), dp(1), 24));
         if (Build.VERSION.SDK_INT >= 21) menuPill.setElevation(dp(8));
         menuPill.setVisibility(View.GONE);
 
@@ -319,16 +319,16 @@ public class FloatingService extends Service {
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pillLp.setMargins(dp(7), 0, dp(7), 0);
 
-        menuPill.addView(makeMenuAction("🎧 سماع", Color.parseColor("#0B6E5E"), new View.OnClickListener() {
+        menuPill.addView(makeMenuAction("🎧", Color.parseColor("#0097B2"), new View.OnClickListener() {
             @Override public void onClick(View v) { requestAudioListenMode(); }
         }));
-        menuPill.addView(makeMenuAction("📸 سكرين", Color.parseColor("#C68300"), new View.OnClickListener() {
+        menuPill.addView(makeMenuAction("📸", Color.parseColor("#0E222B"), new View.OnClickListener() {
             @Override public void onClick(View v) { triggerScreenTranslate(); }
         }));
-        menuPill.addView(makeMenuAction("✍️ كتابة", Color.parseColor("#1D4ED8"), new View.OnClickListener() {
+        menuPill.addView(makeMenuAction("✍️", Color.parseColor("#0E222B"), new View.OnClickListener() {
             @Override public void onClick(View v) { toggleMenu(false); showQuickWriteCard(); }
         }));
-        menuPill.addView(makeMenuAction("✕", Color.parseColor("#991B1B"), new View.OnClickListener() {
+        menuPill.addView(makeMenuAction("✕", Color.parseColor("#3B1219"), new View.OnClickListener() {
             @Override public void onClick(View v) { stopSelf(); }
         }));
 
@@ -877,9 +877,10 @@ public class FloatingService extends Service {
 
     private void resetBubbleAppearance() {
         if (bubbleIcon != null) {
-            bubbleIcon.setText("ع⇄ف");
-            bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            bubbleIcon.setBackground(roundRect(Color.parseColor("#0B6B5C"), Color.parseColor("#F4BA16"), dp(2), 28));
+            bubbleIcon.setText("∞");
+            bubbleIcon.setTextColor(Color.parseColor("#22D3EE"));
+            bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            bubbleIcon.setBackground(roundRect(Color.parseColor("#060A0D"), Color.parseColor("#22D3EE"), dp(2), 27));
         }
         if (recBadge != null) {
             recBadge.setVisibility(View.GONE);
@@ -1125,7 +1126,7 @@ public class FloatingService extends Service {
                 trTv.setTypeface(Typeface.DEFAULT_BOLD);
                 trTv.setLineSpacing(dp(5), 1.0f);
                 trTv.setPadding(dp(12), dp(10), dp(12), dp(10));
-                trTv.setBackground(roundRect(Color.parseColor("#162930"), Color.parseColor("#1E4E46"), dp(1), 14));
+                trTv.setBackground(roundRect(Color.parseColor("#0D181E"), Color.parseColor("#174D59"), dp(1), 14));
                 body.addView(trTv);
 
                 if (!pron.isEmpty()) {
@@ -1203,10 +1204,11 @@ public class FloatingService extends Service {
                 footer.setPadding(0, dp(8), 0, 0);
 
                 Button cp = new Button(FloatingService.this);
-                cp.setText("📋 نسخ الترجمة");
-                cp.setTextColor(Color.WHITE);
+                cp.setText("📋 نسخ");
+                cp.setTextColor(Color.BLACK);
+                cp.setTypeface(Typeface.DEFAULT_BOLD);
                 cp.setAllCaps(false);
-                cp.setBackground(roundRect(Color.parseColor("#0B6E5E"), 0, 0, 14));
+                cp.setBackground(roundRect(Color.parseColor("#22D3EE"), 0, 0, 14));
                 cp.setLayoutParams(new LinearLayout.LayoutParams(0, dp(42), 1f));
                 cp.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) { copyToClipboard(translation); }
@@ -1237,7 +1239,7 @@ public class FloatingService extends Service {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackground(roundRect(Color.parseColor("#F50D171C"), Color.parseColor("#1A8E7A"), dp(1), 22));
+        card.setBackground(roundRect(Color.parseColor("#F7060A0D"), Color.parseColor("#22D3EE"), dp(1), 22));
         if (Build.VERSION.SDK_INT >= 21) card.setElevation(dp(12));
         return card;
     }

@@ -45,12 +45,11 @@ public class AiEngine {
     private static final Map<String, AtomicInteger> rrCounters = new ConcurrentHashMap<String, AtomicInteger>();
 
     private static final String SPEECH_REPAIR_BLOCK =
-        "مهمة تصحيح الكلام المسموع من السياق (مثل ميزة تيليغرام الذكية — إلزامية قبل الترجمة!):\n" +
-        "النص القادم جاء من المايكروفون/التعرّف الصوتي وغالباً يحتوي على كلمة أو أكثر سمعها الجهاز بشكل خاطئ أو متشابه صوتياً.\n" +
-        "1. اقرأ الجملة كاملة أولاً وافهم المعنى الحقيقي المقصود من السياق الكامل.\n" +
-        "2. افحص «البدائل السمعية» إن وُجدت، لأن الكلمة الصحيحة (خاصة أسماء الأماكن الإيرانية/العراقية مثل ساحة آزادي، بازار، مشهد، أو كلمات اللهجة العراقية/الفارسية العامية) غالباً موجودة فيها.\n" +
-        "3. صحّح كل كلمة مسموعة خطأ إلى الكلمة الصحيحة المقصودة صوتياً وسياقياً (مثلاً: «شدد»←«شكد»، «لصاحب أزادي»←«لساحة آزادي»، «تخلص شوية»←«تخفض شوية»، «قربون تبرم»←«قربونت برم»، «تقروب»←«تا غروب»).\n" +
-        "4. ضع الجملة النظيفة المصحّحة في \"corrected_source\"، وضع \"was_corrected\":true فقط إذا صحّحت كلمة حقيقية (وإلا false)، واشرح التصحيح باختصار بالعربية في \"correction_note\"، ثم ترجم الجملة **بعد تصحيحها** بدقة!\n";
+        "قاعدة التصحيح الجراحي المحافظ (ممنوع تغيير المعنى أبداً!):\n" +
+        "1. حافظ على كلام المتحدث الأصلي بدقة 100%! لا تُعد الصياغة، لا تغيّر اللهجة العراقية أو الفارسية العامية، ولا تبدّل أي كلمة صحيحة أو مفهومة أبداً.\n" +
+        "2. يُسمح بتصحيح كلمة واحدة فقط إذا كانت **مشوّهة صوتياً وغير منطقية إطلاقاً في السياق** (مثل خطأ سمعي واضح: «شدد سعر»←«شكد سعر» أو «قربون تبرم»←«قربونت برم»)، ويجب أن تكون الكلمة البديلة قريبة جداً منها في النطق واللفظ.\n" +
+        "3. إذا كانت الجملة مفهومة وصحيحة (حتى لو كانت عامية أو غير مرتّبة)، أرجعها في \"corrected_source\" كما هي حرفياً دون لمس حرف واحد، وضع \"was_corrected\":false و \"correction_note\":\"\".\n" +
+        "4. ترجم الجملة بعد ذلك بدقة وأمانة كاملة للمعنى الأصلي!\n";
 
     private static final String LEARNING_LANG_LOCK =
         "قاعدة لغوية صارمة جداً لركن التعلّم: المستخدم عربي يتعلم الفارسية، لذلك يجب أن تكون لغة الشرح في الحقول (note و colloquial_rule و vocab[].ar و extra_example.ar) باللغة العربية 100% دائماً في كلا الاتجاهين (عربي←فارسي وفارسي←عربي)! " +
@@ -196,21 +195,21 @@ public class AiEngine {
             userMsg += "\nبدائل سمعية محتملة التقطها المايكروفون (استعن بها لاختيار الكلمة الصحيحة سياقياً):\n" + speechAlternatives.trim();
         }
 
-        // 1. Gemini Multi-Key Pool
-        List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
-        if (!gemKeys.isEmpty()) {
-            JSONObject out = callGeminiTextPool(gemKeys, sysPrompt, userMsg);
-            if (out != null) return out;
-        }
-
-        // 2. Groq Multi-Key Pool
+        // 1. Groq 120B (highest Persian/Iraqi reasoning IQ + blazing fast!) OR Gemini Smart Flash Pool
         List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
         if (!groqKeys.isEmpty()) {
             JSONObject out = callGroqChatPool(groqKeys, sysPrompt, userMsg);
             if (out != null) return out;
         }
 
-        // 3. Cerebras Free Multi-Key Pool (1M tokens/day free, blazing fast!)
+        // 2. Gemini Multi-Key Pool (full smart Flash models first, Lite only as fallback!)
+        List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
+        if (!gemKeys.isEmpty()) {
+            JSONObject out = callGeminiTextPool(gemKeys, sysPrompt, userMsg);
+            if (out != null) return out;
+        }
+
+        // 3. Cerebras Free Multi-Key Pool (1M tokens/day free, Llama 3.3 70B!)
         List<String> cerebrasKeys = getOrderedKeys(ctx, "cerebrasKey");
         if (!cerebrasKeys.isEmpty()) {
             JSONObject out = callOpenAiCompatPool(
@@ -222,16 +221,17 @@ public class AiEngine {
             if (out != null) return out;
         }
 
-        // 4. OpenRouter Free Multi-Key Pool (:free models!)
+        // 4. OpenRouter Free Multi-Key Pool (top smart :free models first!)
         List<String> orKeys = getOrderedKeys(ctx, "openrouterKey");
         if (!orKeys.isEmpty()) {
             JSONObject out = callOpenAiCompatPool(
                 "https://openrouter.ai/api/v1/chat/completions",
                 orKeys,
                 new String[]{
-                    "google/gemma-3-27b-it:free",
-                    "meta-llama/llama-3.3-70b-instruct:free",
                     "qwen/qwen3-235b-a22b:free",
+                    "deepseek/deepseek-r1:free",
+                    "meta-llama/llama-3.3-70b-instruct:free",
+                    "google/gemma-3-27b-it:free",
                     "openrouter/free"
                 },
                 sysPrompt, userMsg, "ai_openrouter", "https://tarjoman-farsi.app"
@@ -243,7 +243,8 @@ public class AiEngine {
     }
 
     private static JSONObject callGeminiTextPool(List<String> keys, String sysPrompt, String userMsg) {
-        String[] gemModels = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"};
+        // Smartest Flash models FIRST, Lite only as fallback!
+        String[] gemModels = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"};
         for (String key : keys) {
             boolean keyFailedQuota = false;
             for (String m : gemModels) {
@@ -259,9 +260,9 @@ public class AiEngine {
                     body.put("contents", new JSONArray().put(c));
 
                     JSONObject gc = new JSONObject();
-                    gc.put("temperature", 0.25);
+                    gc.put("temperature", 0.2);
                     gc.put("responseMimeType", "application/json");
-                    gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
+                    gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "low"));
                     body.put("generationConfig", gc);
 
                     String resp = httpPostJson(url, body.toString(), null, 15000);
@@ -276,7 +277,7 @@ public class AiEngine {
                     String msg = e.getMessage() != null ? e.getMessage() : "";
                     if (msg.contains("HTTP 429") || msg.contains("HTTP 403") || msg.contains("HTTP 401")) {
                         keyFailedQuota = true;
-                        break; // Jump immediately to the NEXT Gemini key in pool!
+                        break;
                     }
                 }
             }
@@ -292,9 +293,11 @@ public class AiEngine {
                 try {
                     JSONObject body = new JSONObject();
                     body.put("model", m);
-                    body.put("temperature", 0.2);
+                    body.put("temperature", 0.15);
                     body.put("response_format", new JSONObject().put("type", "json_object"));
-                    if (m.contains("gpt-oss")) {
+                    if (m.contains("gpt-oss-120b")) {
+                        body.put("reasoning_effort", "medium");
+                    } else if (m.contains("gpt-oss")) {
                         body.put("reasoning_effort", "low");
                     }
                     JSONArray msgs = new JSONArray();
@@ -510,52 +513,81 @@ public class AiEngine {
             ? "عامية إيرانية ودودة (مع الأصدقاء والشباب)"
             : "عامية إيرانية مهذبة (بصيغة شما، للسوق والغرباء)";
         String lastErr = null;
+        String lang = "ar_to_fa".equals(direction) ? "ar" : "fa";
 
-        // 1. ULTRA-FAST HOLISTIC AUDIO PATH (~0.9s total!): Groq Multi-Key Whisper Large v3 -> 120B Contextual Proofreader + Translator
-        List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
-        if (!groqKeys.isEmpty()) {
+        // 1. PREMIUM ACOUSTIC PATH: Deepgram Nova-3 (studio-grade Arabic & Persian!) OR Groq Whisper Large v3!
+        String heard = null;
+        String sttSource = null;
+
+        List<String> dgKeys = getOrderedKeys(ctx, "deepgramKey");
+        if (!dgKeys.isEmpty()) {
             try {
-                String lang = "ar_to_fa".equals(direction) ? "ar" : "fa";
-                String heard = groqWhisperPoolTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKeys);
-                if (heard != null && !heard.trim().isEmpty() && !isHallucinatedMusic(heard)) {
-                    String sys = "ar_to_fa".equals(direction)
-                        ? (SPEECH_REPAIR_BLOCK + SYSTEM_AR_TO_FA +
-                           "\nأضف إلى الـ JSON أيضاً: \"corrected_source\":\"النص العربي المصحح سياقياً\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير للتصحيح إن وُجد\".")
-                        : (SPEECH_REPAIR_BLOCK + SPOKEN_FA_TO_AR_RULES +
-                           LEARNING_LANG_LOCK +
-                           "الأسلوب المطلوب: " + styleHint + ".\n" +
-                           "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                           "{\"corrected_source\":\"النص الفارسي بعد التصحيح السياقي\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير بالعربية إن تم تصحيح كلمة سمعياً\"," +
-                           "\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة\",\"detected_register\":\"عامية إيرانية محكية\"," +
-                           LEARNING_SCHEMA_HINT + "}");
-                    String uMsg = "ar_to_fa".equals(direction)
-                        ? ("درجة الأسلوب المطلوب: " + toneHint + "\nالنص العربي المسموع من التسجيل (صحّح أي خطأ سمعي من السياق أولاً ثم ترجمه للفارسية العامية):\n" + heard)
-                        : ("الكلام الفارسي المسموع من التسجيل (صحّح أي خطأ سمعي من السياق أولاً، افهم المقصود وترجمه بسلاسة بدون حرفية، وفكّك أهم الكلمات بالعربية):\n" + heard);
+                String dgText = deepgramPoolTranscribe(audioBytes, mimeType, lang, dgKeys);
+                if (dgText != null && !dgText.trim().isEmpty() && !isHallucinatedMusic(dgText)) {
+                    heard = dgText.trim();
+                    sttSource = "ai_deepgram_audio";
+                }
+            } catch (Exception e) {
+                lastErr = e.getMessage();
+            }
+        }
 
-                    JSONObject tr = callGroqChatPool(groqKeys, sys, uMsg);
-                    if (tr == null) {
-                        List<String> cerebrasKeys = getOrderedKeys(ctx, "cerebrasKey");
-                        if (!cerebrasKeys.isEmpty()) {
-                            tr = callOpenAiCompatPool("https://api.cerebras.ai/v1/chat/completions", cerebrasKeys,
-                                new String[]{"llama-3.3-70b", "qwen-3-32b"}, sys, uMsg, "ai_cerebras", null);
-                        }
-                    }
-                    if (tr == null) {
-                        List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
-                        if (!gemKeys.isEmpty()) tr = callGeminiTextPool(gemKeys, sys, uMsg);
-                    }
-                    if (tr != null && !tr.optString("translation", "").trim().isEmpty()) {
-                        String cleanSrc = tr.optString("corrected_source", "").trim();
-                        tr.put("extracted_text", !cleanSrc.isEmpty() ? cleanSrc : heard);
-                        tr.put("raw_heard", heard);
-                        tr.put("mode", "ai_groq_audio");
-                        return tr;
-                    }
+        List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
+        if (heard == null && !groqKeys.isEmpty()) {
+            try {
+                String wText = groqWhisperPoolTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKeys);
+                if (wText != null && !wText.trim().isEmpty() && !isHallucinatedMusic(wText)) {
+                    heard = wText.trim();
+                    sttSource = "ai_groq_audio";
                 } else {
                     lastErr = "لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو أعد المحاولة بوضوح";
                 }
             } catch (Exception e) {
                 lastErr = e.getMessage();
+            }
+        }
+
+        if (heard != null) {
+            String sys = "ar_to_fa".equals(direction)
+                ? (SPEECH_REPAIR_BLOCK + SYSTEM_AR_TO_FA +
+                   "\nأضف إلى الـ JSON أيضاً: \"corrected_source\":\"النص العربي (كما هو حرفياً إن كان مفهوماً، أو بعد تصحيح كلمة مشوّهة واحدة فقط)\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير جداً إن تم تصحيح كلمة مشوّهة وإلا فارغ\".")
+                : (SPEECH_REPAIR_BLOCK + SPOKEN_FA_TO_AR_RULES +
+                   LEARNING_LANG_LOCK +
+                   "الأسلوب المطلوب: " + styleHint + ".\n" +
+                   "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
+                   "{\"corrected_source\":\"النص الفارسي (كما هو إن كان مفهوماً)\",\"was_corrected\":true/false,\"correction_note\":\"توضيح قصير بالعربية إن تم تصحيح كلمة مشوّهة فقط وإلا فارغ\"," +
+                   "\"translation\":\"الترجمة العربية الطبيعية المتماسكة والمفهومة\",\"detected_register\":\"عامية إيرانية محكية\"," +
+                   LEARNING_SCHEMA_HINT + "}");
+            String uMsg = "ar_to_fa".equals(direction)
+                ? ("درجة الأسلوب المطلوب: " + toneHint + "\nالنص العربي المسموع من التسجيل (لا تغيّر المعنى ولا تلمس الكلمات الصحيحة!):\n" + heard)
+                : ("الكلام الفارسي المسموع من التسجيل (لا تغيّر المعنى، افهم المقصود وترجمه بسلاسة بدون حرفية، وفكّك أهم الكلمات بالعربية):\n" + heard);
+
+            JSONObject tr = !groqKeys.isEmpty() ? callGroqChatPool(groqKeys, sys, uMsg) : null;
+            if (tr == null) {
+                List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
+                if (!gemKeys.isEmpty()) tr = callGeminiTextPool(gemKeys, sys, uMsg);
+            }
+            if (tr == null) {
+                List<String> cerebrasKeys = getOrderedKeys(ctx, "cerebrasKey");
+                if (!cerebrasKeys.isEmpty()) {
+                    tr = callOpenAiCompatPool("https://api.cerebras.ai/v1/chat/completions", cerebrasKeys,
+                        new String[]{"llama-3.3-70b", "qwen-3-32b"}, sys, uMsg, "ai_cerebras", null);
+                }
+            }
+            if (tr == null) {
+                List<String> orKeys = getOrderedKeys(ctx, "openrouterKey");
+                if (!orKeys.isEmpty()) {
+                    tr = callOpenAiCompatPool("https://openrouter.ai/api/v1/chat/completions", orKeys,
+                        new String[]{"qwen/qwen3-235b-a22b:free", "meta-llama/llama-3.3-70b-instruct:free", "openrouter/free"},
+                        sys, uMsg, "ai_openrouter", "https://tarjoman-farsi.app");
+                }
+            }
+            if (tr != null && !tr.optString("translation", "").trim().isEmpty()) {
+                String cleanSrc = tr.optString("corrected_source", "").trim();
+                tr.put("extracted_text", !cleanSrc.isEmpty() ? cleanSrc : heard);
+                tr.put("raw_heard", heard);
+                tr.put("mode", sttSource);
+                return tr;
             }
         }
 
@@ -653,53 +685,54 @@ public class AiEngine {
     }
 
     /**
-     * Ultra-fast Live Streaming Transcription + Real-Time Contextual Proofreading (Telegram-style!)
-     * Called continuously every ~2s while the user is speaking so words appear LIVE and self-correct from context!
-     * Returns JSON: {"raw":"...", "corrected":"...", "changed":true/false, "fix_hint":"..."}
+     * Pure Acoustic Live Streaming Transcription (Telegram/Deepgram style — ZERO mid-sentence LLM distortion!).
+     * Uses Deepgram Nova-3 first (if configured), then Groq Whisper Large v3, then Gemini Audio!
+     * Returns JSON: {"raw":"...", "corrected":"...", "changed":false, "fix_hint":""}
      */
     public static JSONObject streamTranscribeLive(Context ctx, File audioFile, String mimeHint, String lang, boolean runContextFix) throws Exception {
         byte[] audioBytes = readFileBytes(audioFile);
         if (audioBytes.length < 600) return null;
         String mimeType = detectAudioMime(audioFile.getName(), mimeHint, audioBytes);
 
-        // 1. Ultra-fast Groq path: whisper-large-v3-turbo (~0.24s!) + optional 0.35s contextual proofread
+        // 1. Deepgram Nova-3 (true studio-grade acoustic + built-in language model, zero distortion!)
+        List<String> dgKeys = getOrderedKeys(ctx, "deepgramKey");
+        if (!dgKeys.isEmpty()) {
+            try {
+                String raw = deepgramPoolTranscribe(audioBytes, mimeType, lang, dgKeys);
+                if (raw != null && !raw.trim().isEmpty() && !isHallucinatedMusic(raw)) {
+                    JSONObject out = new JSONObject();
+                    out.put("raw", raw.trim());
+                    out.put("corrected", raw.trim());
+                    out.put("changed", false);
+                    out.put("fix_hint", "");
+                    return out;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        // 2. Groq Whisper Large v3 (full flagship model for faithful live speech without LLM hallucination!)
         List<String> groqKeys = getOrderedKeys(ctx, "groqKey");
         if (!groqKeys.isEmpty()) {
-            String raw = groqWhisperTurboFast(audioBytes, audioFile.getName(), mimeType, lang, groqKeys);
+            String raw = groqWhisperLivePure(audioBytes, audioFile.getName(), mimeType, lang, groqKeys);
             if (raw == null || raw.trim().isEmpty() || isHallucinatedMusic(raw)) return null;
             raw = raw.trim();
-
             JSONObject out = new JSONObject();
             out.put("raw", raw);
             out.put("corrected", raw);
             out.put("changed", false);
             out.put("fix_hint", "");
-
-            if (runContextFix && raw.length() >= 8) {
-                JSONObject fixed = quickContextProofread(ctx, raw, lang, groqKeys);
-                if (fixed != null) {
-                    String corr = fixed.optString("corrected", "").trim();
-                    if (!corr.isEmpty()) {
-                        out.put("corrected", corr);
-                        boolean chg = !corr.equals(raw);
-                        out.put("changed", chg);
-                        out.put("fix_hint", chg ? fixed.optString("fix_hint", "").trim() : "");
-                    }
-                }
-            }
             return out;
         }
 
-        // 2. Fast Gemini multimodal live fallback (single call: hear + context-fix!)
+        // 3. Gemini multimodal acoustic-only live fallback (strict faithful transcription, no rewriting!)
         List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
         if (!gemKeys.isEmpty()) {
             String b64 = Base64.encodeToString(audioBytes, Base64.NO_WRAP);
-            String langDesc = "fa".equals(lang) ? "الفارسية الإيرانية المحكية" : "العربية (العراقية أو الفصحى)";
+            String langDesc = "fa".equals(lang) ? "الفارسية الإيرانية" : "العربية";
             String prompt =
-                "فرّغ الكلام المنطوق بـ" + langDesc + " بدقة عالية، وصحّح أي كلمة غير واضحة صوتياً حسب سياق الجملة الكامل.\n" +
-                "إذا لم يوجد كلام بشري واضح أرجع raw و corrected فارغَين. لا تكتب أبداً كلمة موسيقى.\n" +
-                "أرجع JSON صالح فقط: {\"raw\":\"ما سُمع حرفياً\",\"corrected\":\"النص بعد التصحيح السياقي الدقيق\",\"changed\":true/false,\"fix_hint\":\"مثال قصير للتصحيح بالعربية مثل: شدد ← شكد\"}";
-            String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3.5-flash-lite"};
+                "فرّغ الكلام المنطوق بـ" + langDesc + " حرفياً وبأمانة تامة بدون أي تغيير في المعنى أو إعادة صياغة. إذا لم يوجد كلام واضح أرجع نصاً فارغاً.\n" +
+                "أرجع JSON صالح فقط: {\"raw\":\"النص المنطوق بدقة\",\"corrected\":\"نفس النص المنطوق بدقة\",\"changed\":false,\"fix_hint\":\"\"}";
+            String[] models = new String[]{"gemini-flash-lite-latest", "gemini-3-flash-preview"};
             for (String key : gemKeys) {
                 for (String m : models) {
                     try {
@@ -710,7 +743,7 @@ public class AiEngine {
                         JSONObject body = new JSONObject();
                         body.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
                         JSONObject gc = new JSONObject();
-                        gc.put("temperature", 0.1);
+                        gc.put("temperature", 0.0);
                         gc.put("responseMimeType", "application/json");
                         gc.put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal"));
                         body.put("generationConfig", gc);
@@ -720,9 +753,11 @@ public class AiEngine {
                         String rawJson = r.getJSONArray("candidates").getJSONObject(0)
                             .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
                         JSONObject parsed = parseJsonFromText(rawJson);
-                        String corr = parsed.optString("corrected", "").trim();
-                        if (corr.isEmpty() || isHallucinatedMusic(corr)) return null;
-                        if (parsed.optString("raw", "").trim().isEmpty()) parsed.put("raw", corr);
+                        String txt = parsed.optString("corrected", parsed.optString("raw", "")).trim();
+                        if (txt.isEmpty() || isHallucinatedMusic(txt)) return null;
+                        parsed.put("raw", txt);
+                        parsed.put("corrected", txt);
+                        parsed.put("changed", false);
                         return parsed;
                     } catch (Exception e) {
                         maybeCooldownKey(key, e);
@@ -735,93 +770,94 @@ public class AiEngine {
         return null;
     }
 
-    /** Ultra-fast 0.3s contextual proofreader for live streaming dictation! */
-    public static JSONObject quickContextProofread(Context ctx, String rawText, String lang, List<String> groqKeys) {
-        String langDesc = "fa".equals(lang) ? "الفارسية الإيرانية المحكية" : "العربية (العراقية أو الفصحى)";
-        String sys =
-            "أنت مصحّح سياقي فائق السرعة للتفريغ الصوتي بـ" + langDesc + " (مثل ميزة تيليغرام الذكية).\n" +
-            "اقرأ النص المسموع من المايكروفون، وصحّح فقط الكلمات التي سمعها المايكروفون خطأً أو متشابهة صوتياً بناءً على السياق الكامل للجملة، وأضف علامات ترقيم خفيفة عند الحاجة.\n" +
-            "لا تغيّر المعنى ولا تضف كلاماً لم يقله المتحدث!\n" +
-            "أرجع JSON صالح فقط: {\"corrected\":\"النص المصحح بالكامل\",\"fix_hint\":\"أهم تصحيح باختصار شديد مثل: شدد ← شكد (أو فارغ إذا لم يتغير شيء)\"}";
-        String userMsg = "النص المسموع:\n" + rawText;
-
-        if (groqKeys != null && !groqKeys.isEmpty()) {
-            String[] fastModels = new String[]{"qwen/qwen3.8-27b", "openai/gpt-oss-120b"};
-            for (String key : groqKeys) {
-                for (String m : fastModels) {
-                    try {
-                        JSONObject body = new JSONObject();
-                        body.put("model", m);
-                        body.put("temperature", 0.1);
-                        body.put("response_format", new JSONObject().put("type", "json_object"));
-                        if (m.contains("gpt-oss")) body.put("reasoning_effort", "low");
-                        JSONArray msgs = new JSONArray();
-                        msgs.put(new JSONObject().put("role", "system").put("content", sys));
-                        msgs.put(new JSONObject().put("role", "user").put("content", userMsg));
-                        body.put("messages", msgs);
-
-                        String resp = httpPostJson("https://api.groq.com/openai/v1/chat/completions", body.toString(), "Bearer " + key, 8000);
-                        JSONObject r = new JSONObject(resp);
-                        String content = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                        return parseJsonFromText(content);
-                    } catch (Exception e) {
-                        maybeCooldownKey(key, e);
-                        String msg = e.getMessage() != null ? e.getMessage() : "";
-                        if (msg.contains("HTTP 429") || msg.contains("HTTP 401") || msg.contains("HTTP 403")) break;
-                    }
+    /** Deepgram Nova-3 -> Nova-2 Multi-Key Pool Transcriber (Production Arabic + Persian!). */
+    private static String deepgramPoolTranscribe(byte[] audioBytes, String mimeType, String lang, List<String> dgKeys) throws Exception {
+        String[] dgModels = new String[]{"nova-3", "nova-2"};
+        Exception lastErr = null;
+        for (String key : dgKeys) {
+            for (String m : dgModels) {
+                try {
+                    String urlStr = "https://api.deepgram.com/v1/listen?model=" + m
+                        + "&smart_format=true&punctuate=true&language=" + URLEncoder.encode(lang, "UTF-8");
+                    HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Authorization", "Token " + key);
+                    conn.setRequestProperty("Content-Type", mimeType != null ? mimeType : "audio/mp4");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(16000);
+                    OutputStream os = conn.getOutputStream();
+                    os.write(audioBytes);
+                    os.close();
+                    String resp = readStream(conn);
+                    JSONObject j = new JSONObject(resp);
+                    String transcript = j.getJSONObject("results")
+                        .getJSONArray("channels").getJSONObject(0)
+                        .getJSONArray("alternatives").getJSONObject(0)
+                        .optString("transcript", "").trim();
+                    if (!transcript.isEmpty()) return transcript;
+                    return "";
+                } catch (Exception e) {
+                    lastErr = e;
+                    maybeCooldownKey(key, e);
+                    String msg = e.getMessage() != null ? e.getMessage() : "";
+                    if (msg.contains("HTTP 429") || msg.contains("HTTP 401") || msg.contains("HTTP 403")) break;
                 }
             }
         }
-        List<String> gemKeys = getOrderedKeys(ctx, "geminiKey");
-        if (!gemKeys.isEmpty()) {
-            return callGeminiTextPool(gemKeys, sys, userMsg);
-        }
-        return null;
+        if (lastErr != null) throw lastErr;
+        return "";
     }
 
-    /** Fast whisper-large-v3-turbo single pass (~0.24s) exclusively for live streaming preview! */
-    private static String groqWhisperTurboFast(byte[] audioBytes, String filename, String mimeType, String lang, List<String> groqKeys) {
+    /** Pure Whisper Large v3 (flagship accuracy) -> Turbo fallback for live streaming preview. */
+    private static String groqWhisperLivePure(byte[] audioBytes, String filename, String mimeType, String lang, List<String> groqKeys) {
+        String[] models = new String[]{"whisper-large-v3", "whisper-large-v3-turbo"};
         String hintPrompt = "fa".equals(lang)
             ? "سلام، چطوری؟ قربونت برم، می‌خوام برم میدون آزادی."
             : "سلام خويه، شلونك؟ شكد سعر هذا؟ أريد أروح لساحة آزادي.";
         for (String groqKey : groqKeys) {
-            try {
-                String boundary = "----TarjomanLiveStream991";
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                String nl = "\r\n";
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"model\"" + nl + nl + "whisper-large-v3-turbo" + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"language\"" + nl + nl + lang + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"temperature\"" + nl + nl + "0" + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"prompt\"" + nl + nl + hintPrompt + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"response_format\"" + nl + nl + "verbose_json" + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"" + nl + "Content-Type: " + mimeType + nl + nl).getBytes(StandardCharsets.UTF_8));
-                bos.write(audioBytes);
-                bos.write((nl + "--" + boundary + "--" + nl).getBytes(StandardCharsets.UTF_8));
+            for (String model : models) {
+                try {
+                    String boundary = "----TarjomanLiveStream991";
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    String nl = "\r\n";
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"model\"" + nl + nl + model + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"language\"" + nl + nl + lang + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"temperature\"" + nl + nl + "0" + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"prompt\"" + nl + nl + hintPrompt + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"response_format\"" + nl + nl + "verbose_json" + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"" + nl + "Content-Type: " + mimeType + nl + nl).getBytes(StandardCharsets.UTF_8));
+                    bos.write(audioBytes);
+                    bos.write((nl + "--" + boundary + "--" + nl).getBytes(StandardCharsets.UTF_8));
 
-                HttpURLConnection conn = (HttpURLConnection) new URL("https://api.groq.com/openai/v1/audio/transcriptions").openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Authorization", "Bearer " + groqKey);
-                conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(10000);
-                OutputStream os = conn.getOutputStream();
-                os.write(bos.toByteArray());
-                os.close();
-                String resp = readStream(conn);
-                JSONObject j = new JSONObject(resp);
-                JSONArray segs = j.optJSONArray("segments");
-                if (segs != null && segs.length() > 0) {
-                    boolean allNoSpeech = true;
-                    for (int i = 0; i < segs.length(); i++) {
-                        if (segs.getJSONObject(i).optDouble("no_speech_prob", 0.0) < 0.85) { allNoSpeech = false; break; }
+                    HttpURLConnection conn = (HttpURLConnection) new URL("https://api.groq.com/openai/v1/audio/transcriptions").openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Authorization", "Bearer " + groqKey);
+                    conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(12000);
+                    OutputStream os = conn.getOutputStream();
+                    os.write(bos.toByteArray());
+                    os.close();
+                    String resp = readStream(conn);
+                    JSONObject j = new JSONObject(resp);
+                    JSONArray segs = j.optJSONArray("segments");
+                    if (segs != null && segs.length() > 0) {
+                        boolean allNoSpeech = true;
+                        for (int i = 0; i < segs.length(); i++) {
+                            if (segs.getJSONObject(i).optDouble("no_speech_prob", 0.0) < 0.85) { allNoSpeech = false; break; }
+                        }
+                        if (allNoSpeech) return "";
                     }
-                    if (allNoSpeech) return "";
+                    return j.optString("text", "").trim();
+                } catch (Exception e) {
+                    maybeCooldownKey(groqKey, e);
+                    String msg = e.getMessage() != null ? e.getMessage() : "";
+                    if (msg.contains("HTTP 429") || msg.contains("HTTP 401") || msg.contains("HTTP 403")) break;
                 }
-                return j.optString("text", "").trim();
-            } catch (Exception e) {
-                maybeCooldownKey(groqKey, e);
             }
         }
         return "";
