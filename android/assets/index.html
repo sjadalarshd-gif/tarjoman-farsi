@@ -560,8 +560,8 @@
       border-top: 1px solid var(--border);
       backdrop-filter: blur(12px);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 8px;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px;
       z-index: 25;
     }
     .nav-item {
@@ -569,22 +569,121 @@
       background: transparent;
       color: var(--muted);
       font-family: inherit;
-      font-size: 0.72rem;
+      font-size: 0.67rem;
       font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 2px;
       border-radius: 14px;
       cursor: pointer;
       transition: all 0.16s;
     }
     .nav-item .nico {
-      font-size: 1.2rem;
-      padding: 2px 14px;
+      font-size: 1.15rem;
+      padding: 2px 10px;
       border-radius: 999px;
       transition: background 0.18s;
+    }
+    .float-hero-card {
+      background: linear-gradient(135deg, #0B6B5C, #084E44);
+      color: #fff;
+      border-radius: 20px;
+      padding: 15px;
+      margin-bottom: 13px;
+      box-shadow: 0 8px 22px rgba(8, 78, 68, 0.24);
+    }
+    .float-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .float-toggle-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: #FDE047;
+      color: #162126;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .float-toggle-btn.on {
+      background: #EF4444;
+      color: #fff;
+    }
+    .float-feats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .float-feat {
+      background: rgba(255, 255, 255, 0.13);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .img-pick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+    .img-pick-btn {
+      background: var(--surface);
+      border: 1.5px dashed var(--primary);
+      border-radius: 18px;
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .img-pick-btn:active { transform: scale(0.96); background: var(--primary-soft); }
+    .img-pick-btn .big-ico { font-size: 1.85rem; }
+    .img-preview-box {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .img-preview-box img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      display: block;
+      background: #11181C;
+    }
+    .hdr-float-chip {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      cursor: pointer;
+    }
+    .hdr-float-chip.on {
+      background: #22C55E;
+      border-color: #86EFAC;
+      color: #052E16;
     }
     .nav-item.active { color: var(--primary); }
     .nav-item.active .nico { background: var(--primary-soft); }
@@ -754,7 +853,8 @@
         </div>
       </div>
       <div class="hdr-actions">
-        <button id="modeChip" class="mode-chip">⚡ سريع مجاني</button>
+        <button id="hdrFloatBtn" class="hdr-float-chip" title="الزر العائم">⚪ عائم</button>
+        <button id="modeChip" class="mode-chip">⚡ سريع</button>
         <button id="themeBtn" class="hdr-btn" title="الوضع الليلي">🌙</button>
         <button id="settingsBtn" class="hdr-btn" title="الإعدادات">⚙️</button>
       </div>
@@ -837,7 +937,75 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: LIVE 2-WAY CONVERSATION -->
+    <!-- SCREEN 2: IMAGE TRANSLATION + FLOATING ASSISTANT -->
+    <section id="scr-image" class="screen">
+      <div class="float-hero-card">
+        <div class="float-hero-top">
+          <div>
+            <div style="font-weight:800;font-size:0.96rem;">🟢 الزر العائم فوق كل التطبيقات</div>
+            <div style="font-size:0.74rem;opacity:0.86;margin-top:2px;">ترجم الريلز والتسجيلات الصوتية الإيرانية والسكرين شوت بدون مغادرة تيليغرام أو إنستغرام!</div>
+          </div>
+          <button id="floatToggleBtn" class="float-toggle-btn">تفعيل الزر</button>
+        </div>
+        <div class="float-feats">
+          <div class="float-feat">🎧 سماع الصوت<br/>والريلز الإيراني</div>
+          <div class="float-feat">📸 سكرين شوت<br/>وترجمة الشاشة</div>
+          <div class="float-feat">✍️ كتابة سريعة<br/>فوق المحادثة</div>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <button class="tone-pill active" id="imgDirFaAr">📸 فارسي ← عربي</button>
+        <button class="tone-pill" id="imgDirArFa">📸 عربي ← فارسي عامي</button>
+      </div>
+
+      <div class="img-pick-grid">
+        <button id="pickGalBtn" class="img-pick-btn">
+          <span class="big-ico">🖼️</span>
+          <span>رفع صورة من المعرض</span>
+        </button>
+        <button id="pickCamBtn" class="img-pick-btn">
+          <span class="big-ico">📷</span>
+          <span>تصوير بالكاميرا</span>
+        </button>
+      </div>
+
+      <div id="imgPreviewBox" class="img-preview-box hidden">
+        <img id="imgPreview" alt="معاينة الصورة" />
+      </div>
+
+      <div id="imgLoading" class="card hidden" style="text-align:center;font-weight:700;color:var(--primary);">
+        ⏳ جاري قراءة النص من الصورة وترجمته بالذكاء الاصطناعي...
+      </div>
+
+      <div id="imgResCard" class="card result-card hidden">
+        <div class="card-top">
+          <span class="res-badge">📸 ترجمة الصورة</span>
+          <button id="imgCopyBtn" class="clear-btn" style="color:var(--primary);">📋 نسخ</button>
+        </div>
+        <div id="imgExtractedBox" class="sub-card hidden" style="margin-top:0;margin-bottom:8px;">
+          <div class="sub-title">📝 النص المستخرج من الصورة</div>
+          <div id="imgExtracted" class="alt-val"></div>
+        </div>
+        <div id="imgTransText" class="res-text" style="font-size:1.25rem;"></div>
+        <div id="imgPronBox" class="sub-card hidden">
+          <div class="sub-title">🗣️ طريقة النطق</div>
+          <div id="imgPronAr" class="pron-ar"></div>
+        </div>
+        <div id="imgNoteBox" class="tip-strip hidden">
+          <span>💡</span>
+          <span id="imgNoteTxt"></span>
+        </div>
+        <div class="res-toolbar" style="grid-template-columns:repeat(4,1fr);margin-top:10px;">
+          <button id="imgSpkBtn" class="act-btn"><span class="ico">🔊</span>استماع</button>
+          <button id="imgCopyBtn2" class="act-btn"><span class="ico">📋</span>نسخ</button>
+          <button id="imgShowBtn" class="act-btn"><span class="ico">⛶</span>عرض كبير</button>
+          <button id="imgShareBtn" class="act-btn"><span class="ico">📤</span>مشاركة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: LIVE 2-WAY CONVERSATION -->
     <section id="scr-conv" class="screen">
       <div class="conv-banner">
         <span>💬 <strong>وضع المحادثة الحية:</strong> اضغط زر لغتك وتحدث مباشرة مع الطرف الآخر!</span>
@@ -875,9 +1043,10 @@
     <button id="convFaBtn" class="conv-mic fa">🎙️ تحدّث فارسي</button>
   </div>
 
-  <!-- Native Bottom Nav -->
+  <!-- Native Bottom Nav (5 Material 3 Tabs) -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-scr="translate"><span class="nico">🔄</span>الترجمة</button>
+    <button class="nav-item" data-scr="image"><span class="nico">📸</span>الصور</button>
     <button class="nav-item" data-scr="conv"><span class="nico">💬</span>المحادثة</button>
     <button class="nav-item" data-scr="phrases"><span class="nico">⚡</span>العبارات</button>
     <button class="nav-item" data-scr="saved"><span class="nico">⭐</span>المحفوظات</button>
@@ -976,6 +1145,8 @@
     const S = {
       screen: "translate",
       dir: "ar_to_fa",
+      imgDir: "fa_to_ar",
+      lastImgRes: null,
       pTone: "polite_colloquial",
       aStyle: "iraqi",
       cat: Object.keys(PHRASES)[0],
@@ -1002,8 +1173,48 @@
       const hasAi = !!(S.cfg.geminiKey || S.cfg.groqKey || S.cfg.serverUrl);
       const chip = $("modeChip");
       chip.classList.toggle("ai-on", hasAi);
-      chip.textContent = hasAi ? "✨ ذكاء اصطناعي" : "⚡ سريع مجاني";
+      chip.textContent = hasAi ? "✨ AI" : "⚡ سريع";
     }
+
+    window.onFloatingStateChanged = (running) => {
+      const h = $("hdrFloatBtn");
+      h.classList.toggle("on", !!running);
+      h.textContent = running ? "🟢 عائم" : "⚪ عائم";
+      const b = $("floatToggleBtn");
+      if (b) {
+        b.classList.toggle("on", !!running);
+        b.textContent = running ? "إيقاف الزر" : "تفعيل الزر";
+      }
+    };
+
+    window.onNativeImagePreview = (dataUrl) => {
+      $("imgPreview").src = dataUrl;
+      $("imgPreviewBox").classList.remove("hidden");
+      $("imgLoading").classList.remove("hidden");
+      $("imgResCard").classList.add("hidden");
+      switchScreen("image");
+    };
+
+    window.onNativeImageSuccess = (res) => {
+      $("imgLoading").classList.add("hidden");
+      $("imgResCard").classList.remove("hidden");
+      S.lastImgRes = { ...res, direction: S.imgDir };
+      $("imgTransText").textContent = res.translation || "";
+      const ex = (res.extracted_text || "").trim();
+      $("imgExtractedBox").classList.toggle("hidden", !ex);
+      $("imgExtracted").textContent = ex;
+      const pr = (res.pronunciation_ar || "").trim();
+      $("imgPronBox").classList.toggle("hidden", !pr);
+      $("imgPronAr").textContent = pr;
+      const nt = (res.note || "").trim();
+      $("imgNoteBox").classList.toggle("hidden", !nt);
+      $("imgNoteTxt").textContent = nt;
+    };
+
+    window.onNativeImageError = (msg) => {
+      $("imgLoading").classList.add("hidden");
+      toast(msg || "تعذرت ترجمة الصورة");
+    };
 
     function applyTheme(dark) {
       S.cfg.dark = !!dark;
@@ -1493,6 +1704,32 @@
       $("phraseSearch").addEventListener("input", renderPhrases);
       $("segFav").onclick = () => { haptic(); S.savedTab = "fav"; renderSaved(); };
       $("segHist").onclick = () => { haptic(); S.savedTab = "hist"; renderSaved(); };
+
+      // Floating Bubble & Image Translation wiring
+      try { if (B && B.isFloatingRunning) window.onFloatingStateChanged(B.isFloatingRunning()); } catch {}
+      $("hdrFloatBtn").onclick = () => { haptic(); B && B.toggleFloatingBubble(); };
+      $("floatToggleBtn").onclick = () => { haptic(); B && B.toggleFloatingBubble(); };
+
+      $("imgDirFaAr").onclick = () => {
+        haptic(); S.imgDir = "fa_to_ar";
+        $("imgDirFaAr").classList.add("active"); $("imgDirArFa").classList.remove("active");
+      };
+      $("imgDirArFa").onclick = () => {
+        haptic(); S.imgDir = "ar_to_fa";
+        $("imgDirArFa").classList.add("active"); $("imgDirFaAr").classList.remove("active");
+      };
+      $("pickGalBtn").onclick = () => { haptic(); B && B.pickGalleryImage(S.imgDir, S.aStyle); };
+      $("pickCamBtn").onclick = () => { haptic(); B && B.captureCameraImage(S.imgDir, S.aStyle); };
+
+      const copyImg = () => {
+        if (!S.lastImgRes) return;
+        haptic(); B && B.copyText(S.lastImgRes.translation); toast("تم نسخ ترجمة الصورة 📋");
+      };
+      $("imgCopyBtn").onclick = copyImg;
+      $("imgCopyBtn2").onclick = copyImg;
+      $("imgSpkBtn").onclick = () => S.lastImgRes && speak(S.lastImgRes.translation, S.lastImgRes.direction === "ar_to_fa" ? "fa" : "ar");
+      $("imgShowBtn").onclick = () => S.lastImgRes && openShowCard(S.lastImgRes.translation, S.lastImgRes.pronunciation_ar || "", S.lastImgRes.direction === "ar_to_fa" ? "fa" : "ar");
+      $("imgShareBtn").onclick = () => S.lastImgRes && B && B.shareText(S.lastImgRes.translation);
     }
 
     boot();

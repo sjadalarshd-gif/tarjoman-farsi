@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="status_bar">#0B6B5C</color>
-    <color name="nav_bar">#F6F4EC</color>
-    <color name="bg_light">#F6F4EC</color>
+    <color name="nav_bar">#F5F3EB</color>
+    <color name="bg_light">#F5F3EB</color>
 
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@color/status_bar</item>
         <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowBackground">@color/bg_light</item>
+    </style>
+
+    <style name="TransparentTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 </resources>

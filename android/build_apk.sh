@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJ="$(cd "$(dirname "$0")" && pwd)"
-ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
-BT="${ANDROID_BUILD_TOOLS:-/usr/lib/android-sdk/build-tools/debian}"
+PROJ="$(cd "$(dirname "$0")" PROJ="/home/vscode/farsi_translator_android"PROJ="/home/vscode/farsi_translator_android" pwd)"
+ANDROID_JAR="/usr/lib/android-sdk/platforms/android-23/android.jar"
+BT="/usr/lib/android-sdk/build-tools/debian"
 BUILD="$PROJ/build"
 OUT_APK="$PROJ/TarjomanFarsi.apk"
 
@@ -27,7 +27,7 @@ javac -source 8 -target 8 -encoding UTF-8 \
   -bootclasspath "$ANDROID_JAR" \
   -d "$BUILD/classes" \
   "$BUILD/gen/com/tarjoman/farsi/R.java" \
-  "$PROJ/src/com/tarjoman/farsi/MainActivity.java"
+  "$PROJ/src/com/tarjoman/farsi/"*.java
 
 echo "[4/6] Converting .class to classes.dex with dx..."
 "$BT/dx" --dex --output="$BUILD/classes.dex" "$BUILD/classes"
