@@ -1347,6 +1347,196 @@
       white-space: nowrap;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
+
+    /* ======== TELEGRAM-STYLE GLOWING LIVE VOICE OVERLAY ======== */
+    .lv-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 88;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      background: rgba(7, 13, 18, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 16px 14px 20px;
+      animation: fadeIn 0.2s ease;
+    }
+    .lv-inner {
+      width: 100%;
+      max-width: 530px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .lv-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .lv-pill {
+      background: rgba(18, 30, 38, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #E2F4FF;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lv-pill .spark { color: #38BDF8; }
+
+    .lv-box-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lv-box {
+      flex: 1;
+      min-height: 118px;
+      max-height: 230px;
+      overflow-y: auto;
+      background: linear-gradient(155deg, rgba(13, 25, 34, 0.95), rgba(10, 20, 28, 0.97));
+      border: 1.5px solid rgba(56, 189, 248, 0.62);
+      border-radius: 22px;
+      padding: 15px 16px;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.26), inset 0 0 18px rgba(26, 179, 154, 0.14);
+      animation: lvGlow 2.4s ease-in-out infinite;
+    }
+    @keyframes lvGlow {
+      0%, 100% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.24), inset 0 0 14px rgba(26, 179, 154, 0.12); }
+      50% { box-shadow: 0 0 34px rgba(56, 189, 248, 0.42), inset 0 0 22px rgba(26, 179, 154, 0.22); }
+    }
+    .lv-text {
+      font-size: 1.15rem;
+      line-height: 1.72;
+      font-weight: 700;
+      color: #F8FAFC;
+      word-break: break-word;
+    }
+    .lv-placeholder {
+      color: rgba(203, 213, 225, 0.62);
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+    .lv-tail {
+      color: #38BDF8;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    .lv-cursor {
+      display: inline-block;
+      width: 2.5px;
+      height: 1.1em;
+      background: #38BDF8;
+      vertical-align: middle;
+      margin-right: 3px;
+      border-radius: 2px;
+      animation: blinkCur 0.85s steps(2) infinite;
+    }
+    @keyframes blinkCur { 0% { opacity: 1; } 50% { opacity: 0; } }
+
+    .lv-fix-chip {
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #6EE7B7;
+      font-size: 0.74rem;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .lv-raw-sub {
+      margin-top: 5px;
+      font-size: 0.72rem;
+      color: #94A3B8;
+      line-height: 1.45;
+    }
+    .lv-pause-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(22, 36, 46, 0.92);
+      color: #E2F4FF;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .lv-pause-btn.paused { border-color: #F2B830; color: #F2B830; background: rgba(242, 184, 48, 0.15); }
+
+    .lv-bar {
+      background: rgba(15, 25, 33, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 8px 14px 8px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lv-timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #F8FAFC;
+      font-family: monospace;
+      font-size: 0.96rem;
+      font-weight: 800;
+      min-width: 96px;
+    }
+    .lv-rdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #EF4444;
+      box-shadow: 0 0 10px #EF4444;
+      animation: blinkCur 1s infinite;
+    }
+    .lv-rdot.paused { background: #F2B830; box-shadow: 0 0 8px #F2B830; animation: none; }
+
+    .lv-eq {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 22px;
+    }
+    .lv-eq span {
+      width: 3px;
+      height: 5px;
+      border-radius: 3px;
+      background: #38BDF8;
+      transition: height 0.12s ease;
+    }
+    .lv-cancel {
+      border: none;
+      background: transparent;
+      color: #60A5FA;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .lv-send {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #22C1C3, #0EA5E9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(14, 165, 233, 0.45);
+      transition: transform 0.14s;
+      flex-shrink: 0;
+    }
+    .lv-send:active { transform: scale(0.92); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -1706,6 +1896,41 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+
+  <!-- Telegram-Style Glowing Live Voice Transcription Overlay -->
+  <div id="liveVoiceWrap" class="lv-wrap hidden">
+    <div class="lv-inner">
+      <div class="lv-top-row">
+        <span id="lvLangPill" class="lv-pill">العربية</span>
+        <span class="lv-pill"><span class="spark">✨</span> استماع حي + تصحيح سياقي</span>
+      </div>
+
+      <div class="lv-box-row">
+        <div class="lv-box" id="lvScrollBox">
+          <div id="lvLiveText" class="lv-text">
+            <span class="lv-placeholder">تحدّث الآن براحتك... ستظهر الكلمات هنا مباشرة وتُصحّح تلقائياً من السياق</span><span class="lv-cursor"></span>
+          </div>
+          <div id="lvFixChip" class="lv-fix-chip hidden"></div>
+          <div id="lvRawSub" class="lv-raw-sub hidden"></div>
+        </div>
+        <button id="lvPauseBtn" class="lv-pause-btn" type="button" aria-label="إيقاف مؤقت">
+          <svg class="ic" id="lvPauseIco" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+      </div>
+
+      <div class="lv-bar">
+        <div class="lv-timer-wrap">
+          <span id="lvRedDot" class="lv-rdot"></span>
+          <span id="lvTimer">0:00,0</span>
+        </div>
+        <div class="lv-eq" id="lvEq"><span></span><span></span><span></span><span></span><span></span></div>
+        <button id="lvCancelBtn" class="lv-cancel" type="button">إلغاء</button>
+        <button id="lvSendBtn" class="lv-send" type="button" aria-label="ترجمة الآن">
+          <svg class="ic ic-lg" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1938,7 +2163,16 @@
   function showContextFix(raw, corrected, note) {
     const b = $("ctxFixBanner");
     if (corrected && raw && corrected.trim() !== raw.trim()) {
-      b.innerHTML = `<span>✨</span><div><strong>تم تصحيح الكلام من السياق:</strong> ${esc(corrected)}${note ? `<div style="opacity:0.8;font-weight:600;margin-top:2px;">${esc(note)}</div>` : ""}</div>`;
+      b.innerHTML =
+        `<span>✨</span><div style="flex:1;">` +
+        `<div style="font-weight:900;margin-bottom:3px;">تم تصحيح الكلام تلقائياً من السياق</div>` +
+        `<div style="font-size:0.73rem;opacity:0.78;text-decoration:line-through;margin-bottom:2px;">🎙️ سُمع أولاً: ${esc(raw)}</div>` +
+        `<div style="font-size:0.78rem;">✅ بعد التصحيح: ${esc(corrected)}</div>` +
+        `${note ? `<div style="font-size:0.71rem;opacity:0.85;margin-top:2px;">(${esc(note)})</div>` : ""}` +
+        `</div>`;
+      b.classList.remove("hidden");
+    } else if (corrected) {
+      b.innerHTML = `<span>🎙️</span><div><strong>سُمع بوضوح تام:</strong> ${esc(corrected)}</div>`;
       b.classList.remove("hidden");
     } else {
       b.classList.add("hidden");
@@ -2196,11 +2430,88 @@
     runMainTranslate(false, "");
   };
 
+  /* ======== TELEGRAM-STYLE GLOWING LIVE OVERLAY CONTROLLER ======== */
+  const SVG_PAUSE = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+  const SVG_PLAY = `<polygon points="5 3 19 12 5 21 5 3"/>`;
+  let lvActiveMode = null; // "ai" | "live"
+  let lvLiveTimerId = null;
+  let lvLiveStartMs = 0;
+
+  function openLiveOverlay(mode) {
+    lvActiveMode = mode;
+    $("lvLangPill").textContent = S.dir === "ar_to_fa" ? "العربية (فصحى / عراقية)" : "الفارسية العامية";
+    $("lvLiveText").innerHTML = `<span class="lv-placeholder">تحدّث الآن براحتك... الكلمات ستظهر هنا مباشرة وتُصحّح تلقائياً من السياق</span><span class="lv-cursor"></span>`;
+    $("lvFixChip").classList.add("hidden");
+    $("lvRawSub").classList.add("hidden");
+    $("lvTimer").textContent = "0:00,0";
+    $("lvRedDot").classList.remove("paused");
+    $("lvPauseBtn").classList.remove("paused");
+    $("lvPauseIco").innerHTML = SVG_PAUSE;
+    $("lvPauseBtn").classList.toggle("hidden", mode !== "ai");
+    $("liveVoiceWrap").classList.remove("hidden");
+
+    if (mode === "live") {
+      lvLiveStartMs = Date.now();
+      clearInterval(lvLiveTimerId);
+      lvLiveTimerId = setInterval(() => {
+        const dt = Date.now() - lvLiveStartMs;
+        const sec = Math.floor(dt / 1000);
+        const tenth = Math.floor((dt % 1000) / 100);
+        $("lvTimer").textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")},${tenth}`;
+        animateLvEq(35 + Math.floor(Math.random() * 40));
+      }, 140);
+    }
+  }
+
+  function closeLiveOverlay() {
+    clearInterval(lvLiveTimerId);
+    lvLiveTimerId = null;
+    lvActiveMode = null;
+    $("liveVoiceWrap").classList.add("hidden");
+  }
+
+  function animateLvEq(lvl) {
+    const bars = $("lvEq").querySelectorAll("span");
+    const weights = [0.55, 0.9, 1.0, 0.85, 0.5];
+    bars.forEach((b, i) => {
+      const h = Math.max(4, Math.min(22, Math.round(4 + (lvl / 100) * 18 * weights[i] * (0.75 + Math.random() * 0.4))));
+      b.style.height = h + "px";
+    });
+  }
+
+  function renderLvLiveText(fullText, isCorrected, rawText, fixHint) {
+    const txt = (fullText || "").trim();
+    if (!txt) return;
+    const words = txt.split(/\s+/);
+    const tailCount = Math.min(3, Math.max(1, words.length > 3 ? 3 : words.length));
+    const solid = words.slice(0, Math.max(0, words.length - tailCount)).join(" ");
+    const tail = words.slice(Math.max(0, words.length - tailCount)).join(" ");
+    $("lvLiveText").innerHTML = `${solid ? esc(solid) + " " : ""}<span class="lv-tail">${esc(tail)}</span><span class="lv-cursor"></span>`;
+    $("lvScrollBox").scrollTop = $("lvScrollBox").scrollHeight;
+
+    // Also mirror live into srcInput behind the overlay
+    $("srcInput").value = txt;
+    $("clrBtn").classList.remove("hidden");
+
+    if (isCorrected && rawText && rawText.trim() !== txt) {
+      $("lvFixChip").textContent = fixHint ? `✨ تصحيح سياقي: ${fixHint}` : `✨ تم تصحيح الكلمات تلقائياً من السياق`;
+      $("lvFixChip").classList.remove("hidden");
+      $("lvRawSub").textContent = `سمع المايك أولاً: ${rawText}`;
+      $("lvRawSub").classList.remove("hidden");
+    }
+  }
+
+  window.onNativeAiLiveText = (raw, corrected, changed, fixHint) => {
+    renderLvLiveText(corrected || raw, !!changed, raw, fixHint || "");
+  };
+
   // Continuous Live SpeechRecognizer Callbacks
   window.onNativeSpeechState = (active, mode) => {
     if (mode === "main") {
       $("heroMicBtn").classList.toggle("listening", !!active);
       $("heroMicTxt").textContent = active ? "إيقاف وترجمة" : "تحدّث";
+      if (active) openLiveOverlay("live");
+      else if (lvActiveMode === "live") closeLiveOverlay();
     }
     $("convArBtn").classList.toggle("listening", active && mode === "conv_ar");
     $("convArBtn").querySelector("span").textContent = active && mode === "conv_ar" ? "إيقاف والترجمة" : "تحدّث عربي";
@@ -2215,8 +2526,7 @@
   window.onNativeSpeechPartial = (partial, mode) => {
     if (!partial) return;
     if (mode === "main") {
-      $("srcInput").value = partial;
-      $("clrBtn").classList.remove("hidden");
+      renderLvLiveText(partial, false, "", "");
     } else {
       $("convLiveBar").classList.remove("hidden");
       $("convLiveBar").textContent = partial;
@@ -2226,6 +2536,7 @@
   window.onNativeSpeechFinal = async (spoken, mode, alternatives) => {
     if (!spoken) return;
     if (mode === "main") {
+      closeLiveOverlay();
       $("srcInput").value = spoken;
       $("clrBtn").classList.remove("hidden");
       runMainTranslate(true, alternatives || "");
@@ -2245,18 +2556,26 @@
   };
 
   // Holistic Full-Sentence AI Voice Callbacks
-  window.onNativeAiVoiceState = (active) => {
+  window.onNativeAiVoiceState = (active, paused) => {
     $("heroMicBtn").classList.toggle("listening", !!active);
-    $("heroMicTxt").textContent = active ? "0:00 …" : "تحدّث";
-  };
-  window.onNativeAiVoiceMeter = (t, bars) => {
-    if ($("heroMicBtn").classList.contains("listening")) {
-      $("heroMicTxt").textContent = `${t} ${bars}`;
+    $("heroMicTxt").textContent = active ? (paused ? "متوقف مؤقتاً" : "جاري الاستماع...") : "تحدّث";
+    if (active) {
+      if ($("liveVoiceWrap").classList.contains("hidden")) openLiveOverlay("ai");
+      $("lvRedDot").classList.toggle("paused", !!paused);
+      $("lvPauseBtn").classList.toggle("paused", !!paused);
+      $("lvPauseIco").innerHTML = paused ? SVG_PLAY : SVG_PAUSE;
+    } else {
+      closeLiveOverlay();
     }
   };
+  window.onNativeAiVoiceMeter = (t, lvl) => {
+    $("lvTimer").textContent = t;
+    animateLvEq(Number(lvl) || 0);
+  };
   window.onNativeAiVoiceProcessing = () => {
+    closeLiveOverlay();
     $("ctxFixBanner").classList.add("hidden");
-    setLoading(true, "تحليل صوتي...");
+    setLoading(true, "تصحيح وترجمة...");
   };
   window.onNativeAiVoiceResult = (data) => {
     setLoading(false);
@@ -2266,15 +2585,11 @@
       $("srcInput").value = src;
       $("clrBtn").classList.remove("hidden");
     }
-    if (raw && src && raw !== src) {
-      showContextFix(raw, src, data.correction_note || "تصحيح شمولي من السياق");
-    } else if (src) {
-      $("ctxFixBanner").innerHTML = `<span>✨</span><div>تم فهم الجملة كاملة بدقة شمولية عبر الذكاء الاصطناعي</div>`;
-      $("ctxFixBanner").classList.remove("hidden");
-    }
+    showContextFix(raw || src, src, data.correction_note || "");
     saveAndDisplayResult(src, S.dir, data, false);
   };
   window.onNativeAiVoiceError = (msg) => {
+    closeLiveOverlay();
     setLoading(false);
     toast(msg || "تعذّر الاستماع الذكي");
   };
@@ -2571,6 +2886,23 @@
       } else {
         runMainTranslate(false, "");
       }
+    };
+
+    // Telegram-Style Live Voice Overlay Controls
+    $("lvPauseBtn").onclick = () => {
+      haptic();
+      if (lvActiveMode === "ai" && B && B.toggleAiVoicePause) B.toggleAiVoicePause();
+    };
+    $("lvCancelBtn").onclick = () => {
+      haptic();
+      if (lvActiveMode === "ai" && B && B.cancelAiVoice) B.cancelAiVoice();
+      else if (lvActiveMode === "live" && B && B.stopVoiceInput) B.stopVoiceInput(false);
+      closeLiveOverlay();
+    };
+    $("lvSendBtn").onclick = () => {
+      haptic();
+      if (lvActiveMode === "ai" && B && B.toggleAiVoiceListen) B.toggleAiVoiceListen(S.dir, S.pTone, S.aStyle);
+      else if (lvActiveMode === "live" && B && B.stopVoiceInput) B.stopVoiceInput(true);
     };
 
     // Result Actions

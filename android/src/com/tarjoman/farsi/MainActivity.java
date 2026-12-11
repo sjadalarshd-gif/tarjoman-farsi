@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
 
@@ -85,14 +86,22 @@ public class MainActivity extends Activity {
     private String pendingPermLang = null;
     private String pendingPermMode = null;
 
-    // Holistic Full-Sentence AI Mic Recorder (🧠 استماع AI)
+    // Holistic Full-Sentence AI Mic Recorder + Live Streaming VAD (Telegram-style!)
     private volatile boolean isAiRecording = false;
+    private volatile boolean isAiPaused = false;
     private AudioRecord aiMicRecorder;
     private ByteArrayOutputStream aiMicPcm;
+    private final Object aiPcmLock = new Object();
     private Thread aiMicThread;
     private volatile int aiLivePeak = 0;
     private volatile int aiMaxPeak = 0;
-    private long aiRecStartMs = 0L;
+    private volatile int streamChunkPeak = 0;
+    private volatile long lastSpeechDetectedMs = 0L;
+    private long aiElapsedMs = 0L;
+    private long aiLastTickMs = 0L;
+    private int lastStreamPcmLen = 0;
+    private long lastStreamCallMs = 0L;
+    private final AtomicBoolean liveStreamBusy = new AtomicBoolean(false);
     private String aiRecDir = "ar_to_fa";
     private String aiRecPTone = "polite_colloquial";
     private String aiRecAStyle = "iraqi";
@@ -104,19 +113,89 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (!isAiRecording) return;
-            long sec = (System.currentTimeMillis() - aiRecStartMs) / 1000L;
-            if (sec >= 60) {
+            long now = System.currentTimeMillis();
+            if (!isAiPaused) {
+                aiElapsedMs += Math.max(0L, now - aiLastTickMs);
+            }
+            aiLastTickMs = now;
+
+            if (aiElapsedMs >= 90_000L) {
                 stopAiVoiceAndTranslate();
                 return;
             }
-            int live = aiLivePeak;
-            String bars = live < 160 ? "…" : (live < 900 ? "▂" : (live < 3000 ? "▂▄" : (live < 9000 ? "▂▄▆" : "▂▄▆█")));
-            String t = String.format("%d:%02d", sec / 60, sec % 60);
-            evalJs("window.onNativeAiVoiceMeter && window.onNativeAiVoiceMeter(" + JSONObject.quote(t) + "," + JSONObject.quote(bars) + ");");
+            long totalTenths = aiElapsedMs / 100L;
+            long sec = totalTenths / 10L;
+            long tenth = totalTenths % 10L;
+            String t = String.format("%d:%02d,%d", sec / 60, sec % 60, tenth);
+
+            int live = isAiPaused ? 0 : aiLivePeak;
+            int lvl = Math.min(100, (int) (Math.sqrt(live / 16000.0) * 100.0));
+            evalJs("window.onNativeAiVoiceMeter && window.onNativeAiVoiceMeter(" + JSONObject.quote(t) + "," + lvl + ");");
             aiLivePeak = (int) (aiLivePeak * 0.55f);
-            mainHandler.postDelayed(this, 180);
+
+            // Smart VAD-driven live streaming transcription every ~2s (or 450ms after pausing a clause!)
+            if (!isAiPaused && !liveStreamBusy.get()) {
+                int curLen;
+                synchronized (aiPcmLock) {
+                    curLen = aiMicPcm != null ? aiMicPcm.size() : 0;
+                }
+                int newBytes = curLen - lastStreamPcmLen;
+                long sinceSpeech = now - lastSpeechDetectedMs;
+                long sinceLastCall = now - lastStreamCallMs;
+                boolean hasEnoughNew = newBytes >= 32000 && streamChunkPeak >= 220; // >=1.0s of new audible audio
+                boolean phrasePaused = hasEnoughNew && sinceSpeech >= 450L && sinceLastCall >= 1100L;
+                boolean continuousTick = newBytes >= 64000 && streamChunkPeak >= 220 && sinceLastCall >= 2200L;
+
+                if (phrasePaused || continuousTick) {
+                    triggerLiveStreamSnapshot(phrasePaused);
+                }
+            }
+
+            mainHandler.postDelayed(this, 140);
         }
     };
+
+    private void triggerLiveStreamSnapshot(final boolean runContextFix) {
+        if (!liveStreamBusy.compareAndSet(false, true)) return;
+        final byte[] pcmSnapshot;
+        synchronized (aiPcmLock) {
+            if (aiMicPcm == null || aiMicPcm.size() < 16000) {
+                liveStreamBusy.set(false);
+                return;
+            }
+            pcmSnapshot = aiMicPcm.toByteArray();
+            lastStreamPcmLen = pcmSnapshot.length;
+        }
+        streamChunkPeak = 0;
+        lastStreamCallMs = System.currentTimeMillis();
+        final String lang = "ar_to_fa".equals(aiRecDir) ? "ar" : "fa";
+
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                File tmp = null;
+                try {
+                    byte[] clean = AudioDsp.trimAndNormalizePcm(pcmSnapshot, AI_SAMPLE_RATE);
+                    if (clean.length < 3200) return;
+                    String[] mimeOut = new String[]{"audio/mp4"};
+                    tmp = AudioDsp.writeCompactAudio(getCacheDir(), "live_snap", clean, AI_SAMPLE_RATE, mimeOut);
+                    JSONObject res = AiEngine.streamTranscribeLive(MainActivity.this, tmp, mimeOut[0], lang, runContextFix);
+                    if (res != null && isAiRecording) {
+                        String raw = res.optString("raw", "");
+                        String corr = res.optString("corrected", raw);
+                        boolean changed = res.optBoolean("changed", false);
+                        String hint = res.optString("fix_hint", "");
+                        evalJs("window.onNativeAiLiveText && window.onNativeAiLiveText("
+                            + JSONObject.quote(raw) + "," + JSONObject.quote(corr) + "," + changed + "," + JSONObject.quote(hint) + ");");
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (tmp != null) { try { tmp.delete(); } catch (Exception ignored) {} }
+                    liveStreamBusy.set(false);
+                }
+            }
+        });
+    }
 
     private String pendingImgDir = "fa_to_ar";
     private String pendingImgStyle = "iraqi";
@@ -522,6 +601,29 @@ public class MainActivity extends Activity {
                                     }
                                 }
                                 evalJs("window.onNativeSpeechPartial(" + JSONObject.quote(accumulatedSpeech.toString()) + "," + JSONObject.quote(listeningMode) + ");");
+                                // Also run live Telegram-style contextual proofread in background while user keeps speaking!
+                                if ("main".equals(listeningMode) && accumulatedSpeech.length() >= 8) {
+                                    final String snapRaw = accumulatedSpeech.toString();
+                                    final String langForFix = listeningLang;
+                                    executor.execute(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            try {
+                                                List<String> gks = AiEngine.getOrderedKeys(MainActivity.this, "groqKey");
+                                                JSONObject fx = AiEngine.quickContextProofread(MainActivity.this, snapRaw, langForFix, gks);
+                                                if (fx != null && isContinuousListening) {
+                                                    String corr = fx.optString("corrected", "").trim();
+                                                    String hint = fx.optString("fix_hint", "").trim();
+                                                    if (!corr.isEmpty()) {
+                                                        boolean chg = !corr.equals(snapRaw);
+                                                        evalJs("window.onNativeAiLiveText && window.onNativeAiLiveText("
+                                                            + JSONObject.quote(snapRaw) + "," + JSONObject.quote(corr) + "," + chg + "," + JSONObject.quote(hint) + ");");
+                                                    }
+                                                }
+                                            } catch (Exception ignored) {}
+                                        }
+                                    });
+                                }
                             }
                         }
                         if (isContinuousListening) {
@@ -631,9 +733,19 @@ public class MainActivity extends Activity {
                 aiRecDir = dir != null ? dir : "ar_to_fa";
                 aiRecPTone = pTone != null ? pTone : "polite_colloquial";
                 aiRecAStyle = aStyle != null ? aStyle : "iraqi";
-                aiMicPcm = new ByteArrayOutputStream();
+                synchronized (aiPcmLock) {
+                    aiMicPcm = new ByteArrayOutputStream();
+                }
                 aiLivePeak = 0;
                 aiMaxPeak = 0;
+                streamChunkPeak = 0;
+                lastStreamPcmLen = 0;
+                lastStreamCallMs = System.currentTimeMillis();
+                lastSpeechDetectedMs = System.currentTimeMillis();
+                aiElapsedMs = 0L;
+                aiLastTickMs = System.currentTimeMillis();
+                isAiPaused = false;
+                liveStreamBusy.set(false);
 
                 int minBuf = AudioRecord.getMinBufferSize(AI_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
                 if (minBuf <= 0) minBuf = 4096;
@@ -660,7 +772,6 @@ public class MainActivity extends Activity {
                 }
 
                 isAiRecording = true;
-                aiRecStartMs = System.currentTimeMillis();
                 try {
                     aiMicRecorder.startRecording();
                 } catch (Exception e) {
@@ -678,7 +789,10 @@ public class MainActivity extends Activity {
                             try { n = aiMicRecorder.read(buf, 0, buf.length); }
                             catch (Exception e) { break; }
                             if (n > 0) {
-                                aiMicPcm.write(buf, 0, n);
+                                if (isAiPaused) continue;
+                                synchronized (aiPcmLock) {
+                                    if (aiMicPcm != null) aiMicPcm.write(buf, 0, n);
+                                }
                                 int peak = 0;
                                 for (int i = 0; i + 1 < n; i += 2) {
                                     int s = (buf[i] & 0xFF) | (buf[i + 1] << 8);
@@ -687,15 +801,44 @@ public class MainActivity extends Activity {
                                 }
                                 if (peak > aiLivePeak) aiLivePeak = peak;
                                 if (peak > aiMaxPeak) aiMaxPeak = peak;
+                                if (peak > streamChunkPeak) streamChunkPeak = peak;
+                                if (peak >= 260) lastSpeechDetectedMs = System.currentTimeMillis();
                             } else if (n < 0) break;
                         }
                     }
                 });
                 aiMicThread.start();
 
-                evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(true);");
+                evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(true, false);");
                 mainHandler.removeCallbacks(aiMeterTick);
-                mainHandler.postDelayed(aiMeterTick, 180);
+                mainHandler.postDelayed(aiMeterTick, 140);
+            }
+        });
+    }
+
+    private void toggleAiVoicePauseInternal() {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!isAiRecording) return;
+                isAiPaused = !isAiPaused;
+                aiLastTickMs = System.currentTimeMillis();
+                if (isAiPaused) {
+                    // Trigger an immediate context-corrected snapshot when user pauses!
+                    triggerLiveStreamSnapshot(true);
+                }
+                evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(true, " + isAiPaused + ");");
+            }
+        });
+    }
+
+    private void cancelAiVoiceInternal() {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                stopAiVoiceQuietly();
+                synchronized (aiPcmLock) { aiMicPcm = null; }
+                evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(false, false);");
             }
         });
     }
@@ -707,10 +850,13 @@ public class MainActivity extends Activity {
         final String pTone = aiRecPTone;
         final String aStyle = aiRecAStyle;
         stopAiVoiceQuietly();
-        evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(false);");
+        evalJs("window.onNativeAiVoiceState && window.onNativeAiVoiceState(false, false);");
 
-        final byte[] rawPcm = aiMicPcm != null ? aiMicPcm.toByteArray() : new byte[0];
-        aiMicPcm = null;
+        final byte[] rawPcm;
+        synchronized (aiPcmLock) {
+            rawPcm = aiMicPcm != null ? aiMicPcm.toByteArray() : new byte[0];
+            aiMicPcm = null;
+        }
 
         if (rawPcm.length < 3200 || peak < 160) {
             evalJs("window.onNativeAiVoiceError && window.onNativeAiVoiceError('لم يُسمع صوت واضح — تحدّث بصوت أوضح ثم اضغط إيقاف');");
@@ -1120,6 +1266,16 @@ public class MainActivity extends Activity {
         public void toggleAiVoiceListen(final String direction, final String persianTone, final String arabicStyle) {
             if (isAiRecording) stopAiVoiceAndTranslate();
             else startAiVoiceInternal(direction, persianTone, arabicStyle);
+        }
+
+        @JavascriptInterface
+        public void toggleAiVoicePause() {
+            toggleAiVoicePauseInternal();
+        }
+
+        @JavascriptInterface
+        public void cancelAiVoice() {
+            cancelAiVoiceInternal();
         }
 
         @JavascriptInterface
