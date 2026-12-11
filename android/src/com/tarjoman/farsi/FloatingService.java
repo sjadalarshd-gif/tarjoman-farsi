@@ -12,7 +12,10 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.media.projection.MediaProjection;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -32,16 +35,22 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Floating Overlay Translator Service ("الزر العائم السريع"):
- *  - Draggable emerald bubble over ANY app (Instagram Reels, Telegram, WhatsApp, Browser)
- *  - 🎧 Audio Listener: tap Listen -> play Iranian voice note / Reel -> tap Stop -> AI hears & translates!
+ * Floating Overlay Translator Service ("الزر العائم السريع") v2.1:
+ *  - Draggable emerald bubble over ANY app (Telegram, Instagram Reels, WhatsApp, Browser)
+ *  - 🎧 Smart Dual Audio Listener:
+ *      * Android 10+: Captures Internal System Audio (AudioPlaybackCapture) directly at 16kHz PCM!
+ *        Zero echo cancellation, zero room noise, works even with earphones!
+ *      * Simultaneous / Fallback Raw Mic (CAMCORDER / UNPROCESSED / MIC) 16kHz PCM
+ *      * Live audio level meter (▂▄▆█) + silence rejection + Auto-Gain Peak Normalization -> crisp WAV!
  *  - 📸 Screen Translate: captures current screen via MediaProjection -> translates all text on screen!
  *  - ✍️ Quick Mini-Translator: type Arabic or Persian right over any chat without switching apps!
  */
@@ -49,6 +58,8 @@ public class FloatingService extends Service {
 
     private static final int NOTIF_ID = 4401;
     private static final String CHANNEL_ID = "tarjoman_floating_ch";
+    private static final int SAMPLE_RATE = 16000;
+    private static final int MAX_RECORD_SECONDS = 90;
 
     private static FloatingService instance;
 
@@ -56,17 +67,60 @@ public class FloatingService extends Service {
     private View bubbleRoot;
     private WindowManager.LayoutParams bubbleParams;
     private TextView bubbleIcon;
+    private TextView recBadge;
     private LinearLayout menuPill;
     private View panelRoot;
 
     private boolean menuOpen = false;
-    private boolean isRecordingAudio = false;
-    private MediaRecorder recorder;
-    private File recordedFile;
-    private String quickDir = "ar_to_fa"; // default inside quick write popup
+    private volatile boolean isRecordingAudio = false;
+    private String quickDir = "ar_to_fa";
+
+    // Dual-stream 16kHz PCM recorder state
+    private MediaProjection audioProjection;
+    private AudioRecord internalRecorder;
+    private AudioRecord micRecorder;
+    private ByteArrayOutputStream internalPcm;
+    private ByteArrayOutputStream micPcm;
+    private Thread internalThread;
+    private Thread micThread;
+    private volatile int internalLivePeak = 0;
+    private volatile int micLivePeak = 0;
+    private volatile int internalMaxPeak = 0;
+    private volatile int micMaxPeak = 0;
+    private long recordStartMs = 0L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newCachedThreadPool();
+
+    private final Runnable meterUpdater = new Runnable() {
+        @Override
+        public void run() {
+            if (!isRecordingAudio) return;
+            long sec = (System.currentTimeMillis() - recordStartMs) / 1000L;
+            if (sec >= MAX_RECORD_SECONDS) {
+                stopAndTranslateRecordedAudio();
+                return;
+            }
+            boolean usingInt = internalLivePeak >= 220;
+            int live = Math.max(internalLivePeak, micLivePeak);
+            String bars;
+            if (live < 160) bars = "صامت…";
+            else if (live < 900) bars = "▂";
+            else if (live < 3000) bars = "▂▄";
+            else if (live < 9000) bars = "▂▄▆";
+            else bars = "▂▄▆█";
+
+            String srcTag = usingInt ? "🔊" : (internalRecorder != null ? "🎧" : "🎙️");
+            String timeStr = String.format("%d:%02d", sec / 60, sec % 60);
+            if (recBadge != null) {
+                recBadge.setText(srcTag + " " + timeStr + " " + bars);
+            }
+            // Decay live peak smoothly
+            internalLivePeak = (int) (internalLivePeak * 0.55f);
+            micLivePeak = (int) (micLivePeak * 0.55f);
+            mainHandler.postDelayed(this, 180);
+        }
+    };
 
     public static boolean isRunning() {
         return instance != null;
@@ -106,6 +160,32 @@ public class FloatingService extends Service {
         });
     }
 
+    public static void onAudioProjectionReady(final MediaProjection mp) {
+        final FloatingService svc = instance;
+        if (svc == null) {
+            try { if (mp != null) mp.stop(); } catch (Exception ignored) {}
+            return;
+        }
+        svc.mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                svc.startPcmCapture(mp);
+            }
+        });
+    }
+
+    public static void onAudioProjectionCancelled() {
+        final FloatingService svc = instance;
+        if (svc == null) return;
+        svc.mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                // Seamless fallback to raw unprocessed/camcorder mic if user declined internal audio
+                svc.startPcmCapture(null);
+            }
+        });
+    }
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -127,7 +207,7 @@ public class FloatingService extends Service {
 
     @Override
     public void onDestroy() {
-        stopRecordingQuietly();
+        stopAudioStreamsOnly();
         removePanel();
         if (bubbleRoot != null && wm != null) {
             try { wm.removeView(bubbleRoot); } catch (Exception ignored) {}
@@ -143,18 +223,16 @@ public class FloatingService extends Service {
     }
 
     private int overlayWindowType() {
-        // TYPE_APPLICATION_OVERLAY (2038) on Android 8+, TYPE_PHONE on Android 6-7
         return Build.VERSION.SDK_INT >= 26 ? 2038 : WindowManager.LayoutParams.TYPE_PHONE;
     }
 
-    /** Creates Android 8+ NotificationChannel safely via reflection (compiles with API 23 jar, runs cleanly on API 26-35!). */
     private void startForegroundSafe() {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26 && nm != null) {
                 Class<?> chClass = Class.forName("android.app.NotificationChannel");
                 Constructor<?> ctor = chClass.getConstructor(String.class, CharSequence.class, int.class);
-                Object ch = ctor.newInstance(CHANNEL_ID, "الزر العائم — ترجمان فارسی", 2); // IMPORTANCE_LOW
+                Object ch = ctor.newInstance(CHANNEL_ID, "الزر العائم — ترجمان فارسی", 2);
                 Method createCh = nm.getClass().getMethod("createNotificationChannel", chClass);
                 createCh.invoke(nm, ch);
             }
@@ -171,7 +249,7 @@ public class FloatingService extends Service {
                 nb = new Notification.Builder(this);
             }
             nb.setContentTitle("ترجمان فارسی — الزر العائم نشط")
-              .setContentText("اضغط على الزر العائم لترجمة الشاشة أو الصوت أو الكتابة")
+              .setContentText("اضغط على الزر العائم لترجمة الصوت أو الشاشة أو الكتابة")
               .setSmallIcon(R.mipmap.ic_launcher)
               .setContentIntent(pi)
               .setOngoing(true);
@@ -194,7 +272,6 @@ public class FloatingService extends Service {
         container.setGravity(Gravity.CENTER_VERTICAL);
         container.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        // Main circular floating bubble
         bubbleIcon = new TextView(this);
         bubbleIcon.setText("ع⇄ف");
         bubbleIcon.setTextColor(Color.WHITE);
@@ -206,6 +283,22 @@ public class FloatingService extends Service {
 
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(54), dp(54));
         container.addView(bubbleIcon, iconLp);
+
+        // Live audio level badge shown ONLY while recording audio
+        recBadge = new TextView(this);
+        recBadge.setTextColor(Color.WHITE);
+        recBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        recBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        recBadge.setPadding(dp(10), dp(7), dp(10), dp(7));
+        recBadge.setBackground(roundRect(Color.parseColor("#E6991B1B"), Color.parseColor("#FEF08A"), dp(1), 16));
+        recBadge.setVisibility(View.GONE);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        badgeLp.setMargins(dp(6), 0, dp(6), 0);
+        recBadge.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { if (isRecordingAudio) stopAndTranslateRecordedAudio(); }
+        });
+        container.addView(recBadge, badgeLp);
 
         // Expandable compact action pill (hidden until tapped)
         menuPill = new LinearLayout(this);
@@ -221,7 +314,7 @@ public class FloatingService extends Service {
         pillLp.setMargins(dp(8), 0, dp(8), 0);
 
         menuPill.addView(makeMenuAction("🎧 سماع", Color.parseColor("#0E7C6B"), new View.OnClickListener() {
-            @Override public void onClick(View v) { startAudioListenMode(); }
+            @Override public void onClick(View v) { requestAudioListenMode(); }
         }));
         menuPill.addView(makeMenuAction("📸 سكرين", Color.parseColor("#C88A00"), new View.OnClickListener() {
             @Override public void onClick(View v) { triggerScreenTranslate(); }
@@ -248,7 +341,6 @@ public class FloatingService extends Service {
         bubbleParams.x = dm.widthPixels - dp(68);
         bubbleParams.y = dm.heightPixels / 3;
 
-        // Smooth drag & tap handler on the bubble
         bubbleIcon.setOnTouchListener(new View.OnTouchListener() {
             int initX, initY;
             float touchX, touchY;
@@ -313,7 +405,6 @@ public class FloatingService extends Service {
         menuOpen = show;
         if (menuPill != null) {
             menuPill.setVisibility(show ? View.VISIBLE : View.GONE);
-            // Keep expanded pill inside screen bounds
             if (show) {
                 bubbleParams.x = dp(12);
                 try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Exception ignored) {}
@@ -327,66 +418,343 @@ public class FloatingService extends Service {
         }
     }
 
-    // ---- 1. LIVE AUDIO / VOICE NOTE / REELS LISTENER ----
-    private void startAudioListenMode() {
+    // ---- 1. SMART DUAL-STREAM AUDIO LISTENER (INTERNAL DIGITAL AUDIO + RAW MIC FALLBACK) ----
+    private void requestAudioListenMode() {
         toggleMenu(false);
         removePanel();
-        try {
-            stopRecordingQuietly();
-            recordedFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".m4a");
-            recorder = new MediaRecorder();
-            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            recorder.setAudioEncodingBitRate(48000);
-            recorder.setAudioSamplingRate(24000);
-            recorder.setOutputFile(recordedFile.getAbsolutePath());
-            recorder.prepare();
-            recorder.start();
-            isRecordingAudio = true;
-
-            // Transform bubble into clear pulsing red STOP button so user can press Play on Telegram/Reels!
-            bubbleIcon.setText("⏹️");
-            bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-            bubbleIcon.setBackground(roundRect(Color.parseColor("#DC2626"), Color.parseColor("#FEF08A"), dp(3), 28));
-            Toast.makeText(this, "🎧 جاري الاستماع! شغّل التسجيل أو الريلز الآن، واضغط الزر الأحمر عند الانتهاء للترجمة", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            stopRecordingQuietly();
-            Toast.makeText(this, "اسمح بصلاحية المايكروفون من داخل التطبيق أولاً ثم أعد المحاولة", Toast.LENGTH_LONG).show();
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Request MediaProjection for crystal-clear Internal System Audio Capture (Android 10+)!
+            Intent i = new Intent(this, ScreenCaptureActivity.class);
+            i.putExtra(ScreenCaptureActivity.EXTRA_MODE, ScreenCaptureActivity.MODE_AUDIO);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } else {
+            startPcmCapture(null);
         }
     }
 
-    private void stopAndTranslateRecordedAudio() {
-        final File audio = recordedFile;
-        stopRecordingQuietly();
-        resetBubbleAppearance();
-        if (audio == null || !audio.exists() || audio.length() < 1000) {
-            Toast.makeText(this, "التسجيل قصير جداً", Toast.LENGTH_SHORT).show();
+    private void startPcmCapture(MediaProjection mp) {
+        stopAudioStreamsOnly();
+        audioProjection = mp;
+        internalPcm = new ByteArrayOutputStream();
+        micPcm = new ByteArrayOutputStream();
+        internalLivePeak = 0;
+        micLivePeak = 0;
+        internalMaxPeak = 0;
+        micMaxPeak = 0;
+
+        int minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        if (minBuf <= 0) minBuf = 4096;
+        final int bufSize = Math.max(minBuf * 2, 4096);
+
+        // Stream A: Android 10+ Internal System Audio Capture (AudioPlaybackCapture via reflection)
+        if (mp != null && Build.VERSION.SDK_INT >= 29) {
+            internalRecorder = createInternalAudioRecord(mp, bufSize);
+        }
+
+        // Stream B: Raw Mic (CAMCORDER -> UNPROCESSED -> MIC) WITHOUT voice echo cancellation!
+        micRecorder = createBestMicAudioRecord(bufSize);
+
+        if (internalRecorder == null && micRecorder == null) {
+            stopAudioStreamsOnly();
+            Toast.makeText(this, "اسمح بصلاحية المايكروفون من داخل التطبيق أولاً ثم أعد المحاولة", Toast.LENGTH_LONG).show();
             return;
         }
-        showLoadingCard("🎧 جاري تحليل الصوت الإيراني وترجمته...");
+
+        isRecordingAudio = true;
+        recordStartMs = System.currentTimeMillis();
+
+        if (internalRecorder != null) {
+            try {
+                internalRecorder.startRecording();
+                internalThread = startReadThread(internalRecorder, internalPcm, bufSize, true);
+            } catch (Exception e) {
+                try { internalRecorder.release(); } catch (Exception ignored) {}
+                internalRecorder = null;
+            }
+        }
+
+        if (micRecorder != null) {
+            try {
+                micRecorder.startRecording();
+                micThread = startReadThread(micRecorder, micPcm, bufSize, false);
+            } catch (Exception e) {
+                try { micRecorder.release(); } catch (Exception ignored) {}
+                micRecorder = null;
+            }
+        }
+
+        if (internalRecorder == null && micRecorder == null) {
+            stopAudioStreamsOnly();
+            Toast.makeText(this, "تعذّر بدء التقاط الصوت", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        bubbleIcon.setText("⏹️");
+        bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        bubbleIcon.setBackground(roundRect(Color.parseColor("#DC2626"), Color.parseColor("#FEF08A"), dp(3), 28));
+        if (recBadge != null) {
+            recBadge.setText(internalRecorder != null ? "🔊 0:00 جاهز..." : "🎙️ 0:00 جاهز...");
+            recBadge.setVisibility(View.VISIBLE);
+        }
+        bubbleParams.x = dp(12);
+        try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Exception ignored) {}
+
+        mainHandler.removeCallbacks(meterUpdater);
+        mainHandler.postDelayed(meterUpdater, 180);
+
+        String modeHint = internalRecorder != null
+            ? "🔊 جاري الاستماع لصوت الجهاز مباشرة! شغّل التسجيل أو الريلز الآن واضغط الأحمر عند الانتهاء"
+            : "🎙️ جاري الاستماع عبر المايك! ارفع صوت السماعة وشغّل التسجيل، ثم اضغط الأحمر عند الانتهاء";
+        Toast.makeText(this, modeHint, Toast.LENGTH_LONG).show();
+    }
+
+    /** Creates an Android 10+ AudioPlaybackCapture AudioRecord cleanly via reflection (compiles with API 23 jar). */
+    private AudioRecord createInternalAudioRecord(MediaProjection mp, int bufSize) {
+        try {
+            Class<?> cfgBuilderCls = Class.forName("android.media.AudioPlaybackCaptureConfiguration$Builder");
+            Constructor<?> cfgCtor = cfgBuilderCls.getConstructor(MediaProjection.class);
+            Object cfgBuilder = cfgCtor.newInstance(mp);
+
+            Method addUsage = cfgBuilderCls.getMethod("addMatchingUsage", int.class);
+            addUsage.invoke(cfgBuilder, 1);  // USAGE_MEDIA (Telegram voice notes on speaker, Reels, YouTube)
+            addUsage.invoke(cfgBuilder, 0);  // USAGE_UNKNOWN
+            addUsage.invoke(cfgBuilder, 14); // USAGE_GAME
+
+            Object cfg = cfgBuilderCls.getMethod("build").invoke(cfgBuilder);
+
+            AudioFormat fmt = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                .build();
+
+            AudioRecord.Builder arBuilder = new AudioRecord.Builder()
+                .setAudioFormat(fmt)
+                .setBufferSizeInBytes(bufSize);
+
+            Class<?> cfgCls = Class.forName("android.media.AudioPlaybackCaptureConfiguration");
+            Method setCfg = AudioRecord.Builder.class.getMethod("setAudioPlaybackCaptureConfig", cfgCls);
+            setCfg.invoke(arBuilder, cfg);
+
+            AudioRecord ar = arBuilder.build();
+            if (ar != null && ar.getState() == AudioRecord.STATE_INITIALIZED) {
+                return ar;
+            }
+            if (ar != null) ar.release();
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    /** Tries CAMCORDER (no speaker echo cancellation) -> UNPROCESSED (API 24+) -> MIC. */
+    private AudioRecord createBestMicAudioRecord(int bufSize) {
+        int[] sources = Build.VERSION.SDK_INT >= 24
+            ? new int[]{MediaRecorder.AudioSource.CAMCORDER, 9 /* UNPROCESSED */, MediaRecorder.AudioSource.MIC}
+            : new int[]{MediaRecorder.AudioSource.CAMCORDER, MediaRecorder.AudioSource.MIC};
+        for (int src : sources) {
+            try {
+                AudioRecord ar = new AudioRecord(src, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize);
+                if (ar.getState() == AudioRecord.STATE_INITIALIZED) {
+                    return ar;
+                }
+                ar.release();
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private Thread startReadThread(final AudioRecord ar, final ByteArrayOutputStream out, final int bufSize, final boolean isInternal) {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                byte[] buf = new byte[bufSize];
+                while (isRecordingAudio) {
+                    int n;
+                    try {
+                        n = ar.read(buf, 0, buf.length);
+                    } catch (Exception e) {
+                        break;
+                    }
+                    if (n > 0) {
+                        out.write(buf, 0, n);
+                        int peak = 0;
+                        for (int i = 0; i + 1 < n; i += 2) {
+                            int sample = (buf[i] & 0xFF) | (buf[i + 1] << 8);
+                            int abs = sample < 0 ? -sample : sample;
+                            if (abs > peak) peak = abs;
+                        }
+                        if (isInternal) {
+                            if (peak > internalLivePeak) internalLivePeak = peak;
+                            if (peak > internalMaxPeak) internalMaxPeak = peak;
+                        } else {
+                            if (peak > micLivePeak) micLivePeak = peak;
+                            if (peak > micMaxPeak) micMaxPeak = peak;
+                        }
+                    } else if (n < 0) {
+                        break;
+                    }
+                }
+            }
+        });
+        t.start();
+        return t;
+    }
+
+    private void stopAndTranslateRecordedAudio() {
+        mainHandler.removeCallbacks(meterUpdater);
+        final int intPeak = internalMaxPeak;
+        final int mPeak = micMaxPeak;
+        stopAudioStreamsOnly();
+        resetBubbleAppearance();
+
+        final byte[] intBytes = internalPcm != null ? internalPcm.toByteArray() : new byte[0];
+        final byte[] micBytes = micPcm != null ? micPcm.toByteArray() : new byte[0];
+        internalPcm = null;
+        micPcm = null;
+
+        // Auto-select the clearest audible stream!
+        final byte[] chosenPcm;
+        final String sourceLabel;
+        if (intBytes.length >= 3200 && intPeak >= 250) {
+            chosenPcm = intBytes;
+            sourceLabel = "🔊 صوت الجهاز الداخلي";
+        } else if (micBytes.length >= 3200 && mPeak >= 180) {
+            chosenPcm = micBytes;
+            sourceLabel = "🎙️ المايكروفون";
+        } else {
+            showErrorCard(
+                "🔇 لم يُلتقط صوت واضح!\n\n" +
+                "• تأكد من تشغيل التسجيل الصوتي أو الريلز أثناء ظهور الزر الأحمر، وأن مؤشر الصوت يتحرك (▂▄▆█).\n" +
+                "• نصيحة ذهبية لتسجيلات تيليغرام/واتساب: اضغط «مشاركة / Share» على البصمة الصوتية واختر «ترجمان فارسی» لترجمتها فوراً بدقة 100%!"
+            );
+            return;
+        }
+
+        showLoadingCard("🎧 جاري تحليل الصوت الإيراني وترجمته (" + sourceLabel + ")...");
         executor.execute(new Runnable() {
             @Override
             public void run() {
+                File wavFile = null;
                 try {
-                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, audio, "fa_to_ar", "iraqi");
-                    showResultCard("🎧 ترجمة الصوت / الريلز", res);
+                    byte[] processedPcm = trimAndNormalizePcm(chosenPcm);
+                    if (processedPcm.length < 3200) {
+                        showErrorCard("🔇 الصوت المسموع قصير جداً أو صامت — أعد المحاولة وتأكد من رفع الصوت.");
+                        return;
+                    }
+                    byte[] wavBytes = wrapPcmAsWav(processedPcm, SAMPLE_RATE);
+                    wavFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".wav");
+                    FileOutputStream fos = new FileOutputStream(wavFile);
+                    fos.write(wavBytes);
+                    fos.flush();
+                    fos.close();
+
+                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, wavFile, "audio/wav", "fa_to_ar", "iraqi");
+                    showResultCard("🎧 ترجمة الصوت (" + sourceLabel + ")", res);
                 } catch (Exception e) {
                     showErrorCard(e.getMessage());
                 } finally {
-                    try { audio.delete(); } catch (Exception ignored) {}
+                    if (wavFile != null) {
+                        try { wavFile.delete(); } catch (Exception ignored) {}
+                    }
                 }
             }
         });
     }
 
-    private void stopRecordingQuietly() {
+    /** Trims leading/trailing dead silence and normalizes quiet speaker audio to crisp full-scale PCM! */
+    private byte[] trimAndNormalizePcm(byte[] pcm) {
+        int totalSamples = pcm.length / 2;
+        if (totalSamples == 0) return pcm;
+
+        short[] samples = new short[totalSamples];
+        int maxAbs = 0;
+        for (int i = 0; i < totalSamples; i++) {
+            short s = (short) ((pcm[i * 2] & 0xFF) | (pcm[i * 2 + 1] << 8));
+            samples[i] = s;
+            int a = s < 0 ? -s : s;
+            if (a > maxAbs) maxAbs = a;
+        }
+        if (maxAbs < 120) return new byte[0];
+
+        // Trim dead silence at start/end (keeping 0.25s padding)
+        int thresh = Math.max(120, maxAbs / 25);
+        int start = 0;
+        while (start < totalSamples && Math.abs((int) samples[start]) < thresh) start++;
+        int end = totalSamples - 1;
+        while (end > start && Math.abs((int) samples[end]) < thresh) end--;
+
+        int pad = SAMPLE_RATE / 4;
+        start = Math.max(0, start - pad);
+        end = Math.min(totalSamples - 1, end + pad);
+        int len = Math.max(0, end - start + 1);
+        if (len < 1600) return new byte[0];
+
+        // Auto-gain normalization (up to 10x boost for quiet speaker audio, target ~26000 peak)
+        float gain = maxAbs < 24000 ? Math.min(10.0f, 26000.0f / (float) maxAbs) : 1.0f;
+
+        byte[] out = new byte[len * 2];
+        for (int i = 0; i < len; i++) {
+            int v = Math.round(samples[start + i] * gain);
+            if (v > 32767) v = 32767;
+            else if (v < -32768) v = -32768;
+            out[i * 2] = (byte) (v & 0xFF);
+            out[i * 2 + 1] = (byte) ((v >> 8) & 0xFF);
+        }
+        return out;
+    }
+
+    private byte[] wrapPcmAsWav(byte[] pcm, int sampleRate) {
+        int totalDataLen = pcm.length + 36;
+        int byteRate = sampleRate * 2;
+        byte[] h = new byte[44];
+        h[0]='R'; h[1]='I'; h[2]='F'; h[3]='F';
+        h[4]=(byte)(totalDataLen & 0xff); h[5]=(byte)((totalDataLen>>8)&0xff);
+        h[6]=(byte)((totalDataLen>>16)&0xff); h[7]=(byte)((totalDataLen>>24)&0xff);
+        h[8]='W'; h[9]='A'; h[10]='V'; h[11]='E';
+        h[12]='f'; h[13]='m'; h[14]='t'; h[15]=' ';
+        h[16]=16; h[20]=1; h[22]=1;
+        h[24]=(byte)(sampleRate&0xff); h[25]=(byte)((sampleRate>>8)&0xff);
+        h[26]=(byte)((sampleRate>>16)&0xff); h[27]=(byte)((sampleRate>>24)&0xff);
+        h[28]=(byte)(byteRate&0xff); h[29]=(byte)((byteRate>>8)&0xff);
+        h[30]=(byte)((byteRate>>16)&0xff); h[31]=(byte)((byteRate>>24)&0xff);
+        h[32]=2; h[34]=16;
+        h[36]='d'; h[37]='a'; h[38]='t'; h[39]='a';
+        h[40]=(byte)(pcm.length&0xff); h[41]=(byte)((pcm.length>>8)&0xff);
+        h[42]=(byte)((pcm.length>>16)&0xff); h[43]=(byte)((pcm.length>>24)&0xff);
+        byte[] wav = new byte[44 + pcm.length];
+        System.arraycopy(h, 0, wav, 0, 44);
+        System.arraycopy(pcm, 0, wav, 44, pcm.length);
+        return wav;
+    }
+
+    private void stopAudioStreamsOnly() {
         isRecordingAudio = false;
-        if (recorder != null) {
-            try { recorder.stop(); } catch (Exception ignored) {}
-            try { recorder.reset(); } catch (Exception ignored) {}
-            try { recorder.release(); } catch (Exception ignored) {}
-            recorder = null;
+        mainHandler.removeCallbacks(meterUpdater);
+        if (internalRecorder != null) {
+            try { internalRecorder.stop(); } catch (Exception ignored) {}
+        }
+        if (micRecorder != null) {
+            try { micRecorder.stop(); } catch (Exception ignored) {}
+        }
+        if (internalThread != null) {
+            try { internalThread.join(400); } catch (Exception ignored) {}
+            internalThread = null;
+        }
+        if (micThread != null) {
+            try { micThread.join(400); } catch (Exception ignored) {}
+            micThread = null;
+        }
+        if (internalRecorder != null) {
+            try { internalRecorder.release(); } catch (Exception ignored) {}
+            internalRecorder = null;
+        }
+        if (micRecorder != null) {
+            try { micRecorder.release(); } catch (Exception ignored) {}
+            micRecorder = null;
+        }
+        if (audioProjection != null) {
+            try { audioProjection.stop(); } catch (Exception ignored) {}
+            audioProjection = null;
         }
     }
 
@@ -396,6 +764,9 @@ public class FloatingService extends Service {
             bubbleIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             bubbleIcon.setBackground(roundRect(Color.parseColor("#0B6B5C"), Color.parseColor("#F4BA16"), dp(2), 28));
         }
+        if (recBadge != null) {
+            recBadge.setVisibility(View.GONE);
+        }
     }
 
     // ---- 2. SCREEN CAPTURE + TRANSLATE ----
@@ -404,6 +775,7 @@ public class FloatingService extends Service {
         removePanel();
         setBubbleVisible(false);
         Intent i = new Intent(this, ScreenCaptureActivity.class);
+        i.putExtra(ScreenCaptureActivity.EXTRA_MODE, ScreenCaptureActivity.MODE_SCREEN);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
     }
@@ -589,6 +961,7 @@ public class FloatingService extends Service {
                 msg.setText(err != null ? err : "حدث خطأ غير متوقع");
                 msg.setTextColor(Color.WHITE);
                 msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                msg.setLineSpacing(dp(3), 1.0f);
                 msg.setPadding(0, dp(8), 0, 0);
                 card.addView(msg);
                 attachPanel(card, false);

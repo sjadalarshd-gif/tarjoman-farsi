@@ -88,7 +88,7 @@ public class AiEngine {
         }
 
         if (!geminiKey.isEmpty()) {
-            String[] gemModels = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-2.5-flash"};
+            String[] gemModels = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
             for (String m : gemModels) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
@@ -173,7 +173,7 @@ public class AiEngine {
         }
 
         if (!geminiKey.isEmpty()) {
-            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-2.5-flash"};
+            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
             for (String m : models) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
@@ -226,10 +226,14 @@ public class AiEngine {
     }
 
     /**
-     * Listen to a recorded audio file (Iranian Telegram voice note, Instagram Reel, or speech)
-     * and transcribe + translate it directly!
+     * Listen to an audio file (recorded WAV from FloatingService OR shared Telegram .ogg / WhatsApp .m4a / .mp3)
+     * and transcribe + translate it accurately without "music" hallucinations!
      */
     public static JSONObject translateAudioFile(Context ctx, File audioFile, String direction, String arabicStyle) throws Exception {
+        return translateAudioFile(ctx, audioFile, null, direction, arabicStyle);
+    }
+
+    public static JSONObject translateAudioFile(Context ctx, File audioFile, String mimeHint, String direction, String arabicStyle) throws Exception {
         SharedPreferences p = prefs(ctx);
         String geminiKey = p.getString("geminiKey", "").trim();
         String groqKey = p.getString("groqKey", "").trim();
@@ -239,89 +243,177 @@ public class AiEngine {
             throw new RuntimeException("التسجيل قصير جداً أو لم يُسمع صوت واضح");
         }
 
-        // 1. Gemini Native Multimodal Audio (hears Persian slang + Reels background music directly!)
+        String mimeType = detectAudioMime(audioFile.getName(), mimeHint, audioBytes);
+        String lastErr = null;
+
+        // 1. Gemini Native Multimodal Audio (hears Persian slang, colloquialisms & accents directly!)
         if (!geminiKey.isEmpty()) {
             String b64 = Base64.encodeToString(audioBytes, Base64.NO_WRAP);
             String styleHint = "iraqi".equals(arabicStyle) ? "اللهجة العراقية البغدادية الطبيعية" : "العربية الفصحى السلسة";
             String prompt;
             if ("ar_to_fa".equals(direction)) {
                 prompt =
-                    "استمع لهذا التسجيل الصوتي العربي بدقة، اكتب ما قيل، وترجمه إلى الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای).\n" +
+                    "مهمتك الوحيدة: استمع بدقة شديدة إلى الكلام البشري العربي في هذا التسجيل الصوتي، حتى لو كان الصوت منخفضاً أو مسجلاً من سماعة هاتف.\n" +
+                    "قواعد صارمة:\n" +
+                    "1. اكتب الكلام البشري الفعلي المسموع بدقة وترجمه إلى الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای).\n" +
+                    "2. لا تترجم الكلام البشري أبداً على أنه «موسيقى»، ولا تؤلّف كلاماً غير موجود.\n" +
+                    "3. فقط إذا كان الملف صامتاً تماماً بدون أي كلام بشري، ضع no_speech=true.\n" +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                    "{\"extracted_text\":\"ما قيل في التسجيل\",\"translation\":\"الترجمة بالفارسية العامية\"," +
+                    "{\"no_speech\":false,\"extracted_text\":\"ما قيل في التسجيل\",\"translation\":\"الترجمة بالفارسية العامية\"," +
                     "\"pronunciation_ar\":\"النطق بحروف عربية مشكّلة\",\"note\":\"ملاحظة سريعة\"}";
             } else {
                 prompt =
-                    "استمع لهذا التسجيل الصوتي أو الريلز الإيراني/الفارسي بدقة (تجاهل أي موسيقى خلفية وركز على الكلام الفارسي العامي أو الرسمي).\n" +
-                    "اكتب الكلام الفارسي المسموع، وترجمه بدقة وسلاسة إلى " + styleHint + ".\n" +
+                    "مهمتك الوحيدة: استمع بدقة شديدة إلى الكلام البشري الفارسي/الإيراني في هذا التسجيل الصوتي (رسالة صوتية أو ريلز)، حتى لو كان الصوت منخفضاً أو مسجلاً من سماعة هاتف أو فيه ضوضاء بسيطة.\n" +
+                    "قواعد صارمة:\n" +
+                    "1. ركّز بالكامل على استخراج وترجمة الكلام الفارسي المنطوق (العامي الإيراني أو الرسمي) بدقة وسلاسة إلى " + styleHint + ".\n" +
+                    "2. ممنوع تماماً وصف الكلام البشري بأنه «موسيقى» أو «أغنية»، وممنوع تأليف جمل غير موجودة في التسجيل.\n" +
+                    "3. فقط إذا كان التسجيل صامتاً تماماً أو خالياً فعلاً من أي صوت بشري، ضع no_speech=true.\n" +
                     "أرجع JSON صالح فقط بالمفاتيح التالية:\n" +
-                    "{\"extracted_text\":\"الكلام الفارسي المسموع\",\"translation\":\"الترجمة العربية الكاملة\"," +
+                    "{\"no_speech\":false,\"extracted_text\":\"الكلام الفارسي المسموع حرفياً\",\"translation\":\"الترجمة العربية الكاملة والواضحة\"," +
                     "\"detected_register\":\"نوع الصوت (عامية إيرانية / رسمي)\",\"note\":\"ملخص أو شرح لأي مصطلح إيراني\"}";
             }
 
-            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-2.5-flash"};
+            String[] models = new String[]{"gemini-3-flash-preview", "gemini-3.5-flash-lite"};
             for (String m : models) {
                 try {
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + geminiKey;
                     JSONArray parts = new JSONArray();
                     parts.put(new JSONObject().put("text", prompt));
-                    parts.put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", "audio/mp4").put("data", b64)));
+                    parts.put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", mimeType).put("data", b64)));
 
                     JSONObject body = new JSONObject();
                     body.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
-                    body.put("generationConfig", new JSONObject().put("temperature", 0.2).put("responseMimeType", "application/json"));
+                    body.put("generationConfig", new JSONObject().put("temperature", 0.1).put("responseMimeType", "application/json"));
 
                     String resp = httpPostJson(url, body.toString(), null);
                     JSONObject r = new JSONObject(resp);
                     String raw = r.getJSONArray("candidates").getJSONObject(0)
                         .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
                     JSONObject out = parseJsonFromText(raw);
+                    String ex = out.optString("extracted_text", "").trim();
+                    String tr = out.optString("translation", "").trim();
+                    boolean noSpeech = out.optBoolean("no_speech", false) || isHallucinatedMusic(ex) || isHallucinatedMusic(tr);
+                    if (noSpeech) {
+                        lastErr = "لم يُسمع كلام بشري واضح في التسجيل — تأكد من رفع صوت السماعة أو شارك البصمة مباشرة إلى «ترجمان فارسی»";
+                        break; // If Groq key exists, let Groq Whisper have a shot too!
+                    }
                     out.put("mode", "ai_gemini_audio");
                     return out;
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    lastErr = e.getMessage();
+                }
             }
         }
 
-        // 2. Groq Whisper Large V3 Turbo -> Groq LLM Translation!
+        // 2. Groq Whisper Large V3 (ultra-accurate for Persian speech!) -> Groq LLM Translation
         if (!groqKey.isEmpty()) {
             String lang = "ar_to_fa".equals(direction) ? "ar" : "fa";
-            String heard = groqWhisperTranscribe(audioBytes, audioFile.getName(), lang, groqKey);
-            if (heard == null || heard.trim().isEmpty()) {
-                throw new RuntimeException("لم يُسمع كلام واضح في التسجيل — ارفع صوت الهاتف قليلاً وأعد المحاولة");
+            String heard = groqWhisperTranscribe(audioBytes, audioFile.getName(), mimeType, lang, groqKey);
+            if (heard == null || heard.trim().isEmpty() || isHallucinatedMusic(heard)) {
+                throw new RuntimeException("لم يُسمع كلام واضح في التسجيل — ارفع صوت الجهاز أو شارك البصمة الصوتية مباشرة إلى «ترجمان فارسی»");
             }
             JSONObject tr = translateText(ctx, heard, direction, "polite_colloquial", arabicStyle);
             tr.put("extracted_text", heard);
             return tr;
         }
 
+        if (lastErr != null && !lastErr.isEmpty()) {
+            throw new RuntimeException(lastErr);
+        }
         throw new RuntimeException("لترجمة التسجيلات الصوتية والريلز، أضف مفتاح Gemini أو Groq المجاني من الإعدادات ⚙️");
     }
 
-    private static String groqWhisperTranscribe(byte[] audioBytes, String filename, String lang, String groqKey) throws Exception {
-        String boundary = "----TarjomanAudioBoundary8842";
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        String nl = "\r\n";
+    public static String detectAudioMime(String filename, String hint, byte[] bytes) {
+        if (bytes != null && bytes.length >= 4) {
+            if (bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F') return "audio/wav";
+            if (bytes[0] == 'O' && bytes[1] == 'g' && bytes[2] == 'g' && bytes[3] == 'S') return "audio/ogg";
+            if ((bytes[0] == 'I' && bytes[1] == 'D' && bytes[2] == '3') || ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xE0) == 0xE0)) return "audio/mpeg";
+            if (bytes.length >= 8 && bytes[4] == 'f' && bytes[5] == 't' && bytes[6] == 'y' && bytes[7] == 'p') return "audio/mp4";
+        }
+        if (hint != null && hint.startsWith("audio/")) return hint;
+        String lower = filename != null ? filename.toLowerCase() : "";
+        if (lower.endsWith(".wav")) return "audio/wav";
+        if (lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".opus")) return "audio/ogg";
+        if (lower.endsWith(".mp3")) return "audio/mpeg";
+        if (lower.endsWith(".aac")) return "audio/aac";
+        if (lower.endsWith(".amr")) return "audio/amr";
+        if (lower.endsWith(".webm")) return "audio/webm";
+        return "audio/mp4";
+    }
 
-        bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"model\"" + nl + nl + "whisper-large-v3-turbo" + nl).getBytes(StandardCharsets.UTF_8));
-        bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"language\"" + nl + nl + lang + nl).getBytes(StandardCharsets.UTF_8));
-        bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"response_format\"" + nl + nl + "json" + nl).getBytes(StandardCharsets.UTF_8));
-        bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"" + nl + "Content-Type: audio/mp4" + nl + nl).getBytes(StandardCharsets.UTF_8));
-        bos.write(audioBytes);
-        bos.write((nl + "--" + boundary + "--" + nl).getBytes(StandardCharsets.UTF_8));
+    private static boolean isHallucinatedMusic(String s) {
+        if (s == null) return true;
+        String t = s.trim().toLowerCase()
+            .replace("[", "").replace("]", "")
+            .replace("(", "").replace(")", "")
+            .replace("♪", "").replace("🎵", "").replace("🎶", "").trim();
+        if (t.isEmpty()) return true;
+        if (t.equals("موسیقی") || t.equals("موسيقى") || t.equals("موسيقى.") || t.equals("موسیقی.")
+            || t.equals("music") || t.equals("music.") || t.equals("instrumental")
+            || t.equals("صوت موسيقى") || t.equals("موسيقى خلفية") || t.equals("موسيقى فقط")
+            || t.equals("لا يوجد كلام") || t.equals("زیرنویس") || t.equals("ممنون از تماشای شما")
+            || t.equals("thank you for watching") || t.equals("thanks for watching")
+            || t.equals("pym jbz")) {
+            return true;
+        }
+        return false;
+    }
 
-        HttpURLConnection conn = (HttpURLConnection) new URL("https://api.groq.com/openai/v1/audio/transcriptions").openConnection();
-        conn.setRequestMethod("POST");
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Authorization", "Bearer " + groqKey);
-        conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(35000);
-        OutputStream os = conn.getOutputStream();
-        os.write(bos.toByteArray());
-        os.close();
-        String resp = readStream(conn);
-        return new JSONObject(resp).optString("text", "").trim();
+    private static String groqWhisperTranscribe(byte[] audioBytes, String filename, String mimeType, String lang, String groqKey) throws Exception {
+        String[] whisperModels = new String[]{"whisper-large-v3", "whisper-large-v3-turbo"};
+        String hintPrompt = "fa".equals(lang)
+            ? "سلام، چطوری؟ مکالمه فارسی محاوره‌ای ایرانی."
+            : "مرحباً، محادثة عربية طبيعية.";
+        Exception lastErr = null;
+
+        for (String model : whisperModels) {
+            try {
+                String boundary = "----TarjomanAudioBoundary8842";
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                String nl = "\r\n";
+
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"model\"" + nl + nl + model + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"language\"" + nl + nl + lang + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"temperature\"" + nl + nl + "0" + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"prompt\"" + nl + nl + hintPrompt + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"response_format\"" + nl + nl + "verbose_json" + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"" + nl + "Content-Type: " + mimeType + nl + nl).getBytes(StandardCharsets.UTF_8));
+                bos.write(audioBytes);
+                bos.write((nl + "--" + boundary + "--" + nl).getBytes(StandardCharsets.UTF_8));
+
+                HttpURLConnection conn = (HttpURLConnection) new URL("https://api.groq.com/openai/v1/audio/transcriptions").openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Authorization", "Bearer " + groqKey);
+                conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(35000);
+                OutputStream os = conn.getOutputStream();
+                os.write(bos.toByteArray());
+                os.close();
+                String resp = readStream(conn);
+                JSONObject j = new JSONObject(resp);
+                String text = j.optString("text", "").trim();
+
+                // Check Whisper segment no_speech_prob to reject silence hallucinations
+                JSONArray segs = j.optJSONArray("segments");
+                if (segs != null && segs.length() > 0) {
+                    boolean allNoSpeech = true;
+                    for (int i = 0; i < segs.length(); i++) {
+                        double nsp = segs.getJSONObject(i).optDouble("no_speech_prob", 0.0);
+                        if (nsp < 0.85) { allNoSpeech = false; break; }
+                    }
+                    if (allNoSpeech) return "";
+                }
+                if (isHallucinatedMusic(text)) return "";
+                return text;
+            } catch (Exception e) {
+                lastErr = e;
+            }
+        }
+        if (lastErr != null) throw lastErr;
+        return "";
     }
 
     public static byte[] compressJpeg(byte[] rawBytes, int maxDim, int quality) {

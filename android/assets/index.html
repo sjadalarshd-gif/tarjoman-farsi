@@ -970,17 +970,23 @@
         </button>
       </div>
 
+      <button id="pickAudioBtn" class="img-pick-btn" style="width:100%;margin-top:9px;margin-bottom:10px;border-color:var(--primary);background:var(--primary-soft);">
+        <span class="big-ico">🎧</span>
+        <span>رفع تسجيل صوتي / بصمة إيرانية (.ogg / .mp3 / .m4a)</span>
+        <span style="font-size:0.72rem;color:var(--muted);font-weight:600;">💡 أو اضغط «مشاركة / Share» على أي بصمة بتيليغرام أو واتساب واختر «ترجمان فارسی»!</span>
+      </button>
+
       <div id="imgPreviewBox" class="img-preview-box hidden">
         <img id="imgPreview" alt="معاينة الصورة" />
       </div>
 
       <div id="imgLoading" class="card hidden" style="text-align:center;font-weight:700;color:var(--primary);">
-        ⏳ جاري قراءة النص من الصورة وترجمته بالذكاء الاصطناعي...
+        ⏳ جاري التحليل والترجمة بالذكاء الاصطناعي...
       </div>
 
       <div id="imgResCard" class="card result-card hidden">
         <div class="card-top">
-          <span class="res-badge">📸 ترجمة الصورة</span>
+          <span id="imgResBadge" class="res-badge">📸 ترجمة الصورة</span>
           <button id="imgCopyBtn" class="clear-btn" style="color:var(--primary);">📋 نسخ</button>
         </div>
         <div id="imgExtractedBox" class="sub-card hidden" style="margin-top:0;margin-bottom:8px;">
@@ -1046,7 +1052,7 @@
   <!-- Native Bottom Nav (5 Material 3 Tabs) -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-scr="translate"><span class="nico">🔄</span>الترجمة</button>
-    <button class="nav-item" data-scr="image"><span class="nico">📸</span>الصور</button>
+    <button class="nav-item" data-scr="image"><span class="nico">📸</span>صور وصوت</button>
     <button class="nav-item" data-scr="conv"><span class="nico">💬</span>المحادثة</button>
     <button class="nav-item" data-scr="phrases"><span class="nico">⚡</span>العبارات</button>
     <button class="nav-item" data-scr="saved"><span class="nico">⭐</span>المحفوظات</button>
@@ -1190,9 +1196,38 @@
     window.onNativeImagePreview = (dataUrl) => {
       $("imgPreview").src = dataUrl;
       $("imgPreviewBox").classList.remove("hidden");
+      $("imgLoading").textContent = "⏳ جاري قراءة النص من الصورة وترجمته بالذكاء الاصطناعي...";
       $("imgLoading").classList.remove("hidden");
       $("imgResCard").classList.add("hidden");
+      $("imgResBadge").textContent = "📸 ترجمة الصورة";
       switchScreen("image");
+    };
+
+    window.onNativeAudioStart = (msg) => {
+      $("imgPreviewBox").classList.add("hidden");
+      $("imgLoading").textContent = msg || "🎧 جاري الاستماع للتسجيل الصوتي وترجمته...";
+      $("imgLoading").classList.remove("hidden");
+      $("imgResCard").classList.add("hidden");
+      $("imgResBadge").textContent = "🎧 ترجمة التسجيل الصوتي";
+      switchScreen("image");
+    };
+
+    window.onNativeAudioSuccess = (res) => {
+      $("imgResBadge").textContent = "🎧 ترجمة التسجيل الصوتي";
+      window.onNativeImageSuccess(res);
+    };
+
+    window.onNativeAudioError = (msg) => {
+      $("imgLoading").classList.add("hidden");
+      toast(msg || "تعذرت ترجمة التسجيل الصوتي");
+    };
+
+    window.onNativeSharedText = (txt) => {
+      if (!txt) return;
+      $("srcInput").value = txt;
+      $("clrBtn").classList.remove("hidden");
+      switchScreen("translate");
+      runMainTranslate();
     };
 
     window.onNativeImageSuccess = (res) => {
@@ -1720,6 +1755,7 @@
       };
       $("pickGalBtn").onclick = () => { haptic(); B && B.pickGalleryImage(S.imgDir, S.aStyle); };
       $("pickCamBtn").onclick = () => { haptic(); B && B.captureCameraImage(S.imgDir, S.aStyle); };
+      $("pickAudioBtn").onclick = () => { haptic(); B && B.pickAudioFile(S.imgDir, S.aStyle); };
 
       const copyImg = () => {
         if (!S.lastImgRes) return;

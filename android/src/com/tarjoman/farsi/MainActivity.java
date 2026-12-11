@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
     private static final int REQ_SPEECH_FALLBACK = 9001;
     private static final int REQ_PICK_IMAGE = 9201;
     private static final int REQ_CAMERA_IMAGE = 9202;
+    private static final int REQ_PICK_AUDIO = 9203;
+
+    private boolean webReady = false;
+    private Intent pendingShareIntent = null;
 
     private WebView webView;
     private TextToSpeech tts;
@@ -101,7 +105,18 @@ public class MainActivity extends Activity {
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                webReady = true;
+                if (pendingShareIntent != null) {
+                    Intent pi = pendingShareIntent;
+                    pendingShareIntent = null;
+                    handleIncomingIntent(pi);
+                }
+            }
+        });
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
 
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
@@ -111,7 +126,43 @@ public class MainActivity extends Activity {
             }
         });
 
+        pendingShareIntent = getIntent();
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webReady) {
+            handleIncomingIntent(intent);
+        } else {
+            pendingShareIntent = intent;
+        }
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String type = intent.getType();
+        if (type == null) return;
+        if (type.startsWith("audio/") || type.equals("application/ogg")) {
+            Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri != null) {
+                pendingImgDir = "fa_to_ar";
+                handlePickedAudioUri(uri, type);
+            }
+        } else if (type.startsWith("image/")) {
+            Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri != null) {
+                pendingImgDir = "fa_to_ar";
+                handlePickedImageUri(uri);
+            }
+        } else if ("text/plain".equals(type)) {
+            String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (txt != null && !txt.trim().isEmpty()) {
+                evalJs("window.onNativeSharedText && window.onNativeSharedText(" + JSONObject.quote(txt.trim()) + ");");
+            }
+        }
     }
 
     @Override
@@ -185,7 +236,52 @@ public class MainActivity extends Activity {
                 ((Bitmap) obj).compress(Bitmap.CompressFormat.JPEG, 92, bos);
                 processImageTranslation(bos.toByteArray());
             }
+        } else if (requestCode == REQ_PICK_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            String mime = getContentResolver().getType(data.getData());
+            handlePickedAudioUri(data.getData(), mime);
         }
+    }
+
+    private void handlePickedAudioUri(final Uri uri, final String mimeHint) {
+        evalJs("window.onNativeAudioStart && window.onNativeAudioStart('🎧 جاري الاستماع للتسجيل الصوتي وترجمته...');");
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                File tmp = null;
+                try {
+                    InputStream is = getContentResolver().openInputStream(uri);
+                    if (is == null) throw new RuntimeException("تعذّر فتح الملف الصوتي");
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+                    is.close();
+                    byte[] raw = bos.toByteArray();
+                    String detectedMime = AiEngine.detectAudioMime(uri.getLastPathSegment(), mimeHint, raw);
+                    String ext = "m4a";
+                    if ("audio/ogg".equals(detectedMime)) ext = "ogg";
+                    else if ("audio/wav".equals(detectedMime)) ext = "wav";
+                    else if ("audio/mpeg".equals(detectedMime)) ext = "mp3";
+                    else if ("audio/aac".equals(detectedMime)) ext = "aac";
+                    else if ("audio/amr".equals(detectedMime)) ext = "amr";
+                    else if ("audio/webm".equals(detectedMime)) ext = "webm";
+
+                    tmp = new File(getCacheDir(), "shared_voice_" + System.currentTimeMillis() + "." + ext);
+                    FileOutputStream fos = new FileOutputStream(tmp);
+                    fos.write(raw);
+                    fos.flush();
+                    fos.close();
+
+                    JSONObject res = AiEngine.translateAudioFile(MainActivity.this, tmp, detectedMime, pendingImgDir, pendingImgStyle);
+                    evalJs("window.onNativeAudioSuccess && window.onNativeAudioSuccess(" + res.toString() + ");");
+                } catch (Exception e) {
+                    String msg = e.getMessage() != null ? e.getMessage() : "تعذرت ترجمة التسجيل الصوتي";
+                    evalJs("window.onNativeAudioError && window.onNativeAudioError(" + JSONObject.quote(msg) + ");");
+                } finally {
+                    if (tmp != null) { try { tmp.delete(); } catch (Exception ignored) {} }
+                }
+            }
+        });
     }
 
     private void handlePickedImageUri(final Uri uri) {
@@ -727,6 +823,24 @@ public class MainActivity extends Activity {
                         startActivityForResult(i, REQ_CAMERA_IMAGE);
                     } catch (Exception e) {
                         Toast.makeText(MainActivity.this, "تعذّر فتح الكاميرا", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickAudioFile(final String direction, final String arabicStyle) {
+            pendingImgDir = direction != null ? direction : "fa_to_ar";
+            pendingImgStyle = arabicStyle != null ? arabicStyle : "iraqi";
+            mainHandler.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                        i.setType("audio/*");
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        startActivityForResult(Intent.createChooser(i, "اختر تسجيل صوتي أو بصمة (.ogg / .mp3 / .m4a)"), REQ_PICK_AUDIO);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "تعذّر فتح مدير الملفات", Toast.LENGTH_SHORT).show();
                     }
                 }
             });

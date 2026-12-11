@@ -22,28 +22,55 @@ import java.nio.ByteBuffer;
 
 /**
  * Transparent trampoline Activity that requests Android MediaProjection permission
- * and captures a single crisp screenshot for FloatingService to translate.
+ * for either:
+ *  - mode="screen": captures a single crisp screenshot for FloatingService
+ *  - mode="audio": hands the MediaProjection token to FloatingService for crystal-clear
+ *                  Android 10+ Internal System Audio Capture (AudioPlaybackCapture)!
  */
 public class ScreenCaptureActivity extends Activity {
 
+    public static final String EXTRA_MODE = "mode";
+    public static final String MODE_SCREEN = "screen";
+    public static final String MODE_AUDIO = "audio";
+
     private static final int REQ_MEDIA_PROJECTION = 8801;
+
+    private String mode = MODE_SCREEN;
     private MediaProjectionManager mpm;
     private MediaProjection projection;
     private VirtualDisplay virtualDisplay;
     private ImageReader imageReader;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean captured = false;
+    private boolean handedOffProjection = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getIntent() != null && getIntent().hasExtra(EXTRA_MODE)) {
+            mode = getIntent().getStringExtra(EXTRA_MODE);
+            if (mode == null) mode = MODE_SCREEN;
+        }
         mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (mpm == null) {
-            FloatingService.onScreenCaptureCancelled();
+            notifyCancelled();
             finish();
             return;
         }
-        startActivityForResult(mpm.createScreenCaptureIntent(), REQ_MEDIA_PROJECTION);
+        try {
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_MEDIA_PROJECTION);
+        } catch (Exception e) {
+            notifyCancelled();
+            finish();
+        }
+    }
+
+    private void notifyCancelled() {
+        if (MODE_AUDIO.equals(mode)) {
+            FloatingService.onAudioProjectionCancelled();
+        } else {
+            FloatingService.onScreenCaptureCancelled();
+        }
     }
 
     @Override
@@ -51,12 +78,28 @@ public class ScreenCaptureActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_MEDIA_PROJECTION) return;
         if (resultCode != RESULT_OK || data == null) {
-            FloatingService.onScreenCaptureCancelled();
+            notifyCancelled();
             finish();
             return;
         }
 
-        // Wait 420ms so the system permission dialog fully animates away before grabbing frame!
+        if (MODE_AUDIO.equals(mode)) {
+            try {
+                MediaProjection mp = mpm.getMediaProjection(resultCode, data);
+                if (mp != null) {
+                    handedOffProjection = true;
+                    FloatingService.onAudioProjectionReady(mp);
+                } else {
+                    FloatingService.onAudioProjectionCancelled();
+                }
+            } catch (Exception e) {
+                FloatingService.onAudioProjectionCancelled();
+            }
+            finish();
+            return;
+        }
+
+        // Screen mode: wait 420ms so the system permission dialog fully animates away before grabbing frame!
         final int rc = resultCode;
         final Intent intentData = data;
         handler.postDelayed(new Runnable() {
@@ -78,7 +121,6 @@ public class ScreenCaptureActivity extends Activity {
 
             DisplayMetrics dm = new DisplayMetrics();
             getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-            // Capture at half-res (fast & super crisp for OCR!)
             final int w = Math.max(360, dm.widthPixels / 2);
             final int h = Math.max(640, dm.heightPixels / 2);
             final int dpi = dm.densityDpi;
@@ -132,7 +174,6 @@ public class ScreenCaptureActivity extends Activity {
                 }
             }, handler);
 
-            // Safety timeout (3s) so Activity never hangs
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
@@ -155,7 +196,9 @@ public class ScreenCaptureActivity extends Activity {
     private void cleanup() {
         try { if (imageReader != null) { imageReader.setOnImageAvailableListener(null, null); imageReader.close(); } } catch (Exception ignored) {}
         try { if (virtualDisplay != null) virtualDisplay.release(); } catch (Exception ignored) {}
-        try { if (projection != null) projection.stop(); } catch (Exception ignored) {}
+        if (!handedOffProjection) {
+            try { if (projection != null) projection.stop(); } catch (Exception ignored) {}
+        }
         imageReader = null;
         virtualDisplay = null;
         projection = null;

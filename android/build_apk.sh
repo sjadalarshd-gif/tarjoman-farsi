@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJ="$(cd "$(dirname "$0")" PROJ="/home/vscode/farsi_translator_android"PROJ="/home/vscode/farsi_translator_android" pwd)"
+PROJ="/home/vscode/farsi_translator_android"
 ANDROID_JAR="/usr/lib/android-sdk/platforms/android-23/android.jar"
 BT="/usr/lib/android-sdk/build-tools/debian"
 BUILD="$PROJ/build"
-OUT_APK="$PROJ/TarjomanFarsi.apk"
+OUT_APK="/home/vscode/TarjomanFarsi.apk"
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/res_flat" "$BUILD/gen" "$BUILD/classes"
