@@ -30,19 +30,20 @@ jobs:
           python3 shared/sync_shared.py
           python3 -m py_compile web/server.py
           node --check shared/tarjoman-core.js
+          node --check shared/offline-data.js
           node --check web/static/app.js
           node --check web/static/sw.js
 
       - name: Decode release keystore (if configured in secrets)
-        if: ${{ secrets.TARJOMAN_KEYSTORE_B64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.TARJOMAN_KEYSTORE_B64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > android/release.keystore
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/release.keystore
+          fi
 
       - name: Build & sign APK
         env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
           TARJOMAN_KEYSTORE: ${{ github.workspace }}/android/release.keystore
           TARJOMAN_KEYSTORE_PASS: ${{ secrets.TARJOMAN_KEYSTORE_PASS }}
           TARJOMAN_KEY_PASS: ${{ secrets.TARJOMAN_KEY_PASS }}
