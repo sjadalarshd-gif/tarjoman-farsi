@@ -16,6 +16,7 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.media.PlaybackParams;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -44,6 +45,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Method;
@@ -51,6 +53,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -168,8 +171,16 @@ public class MainActivity extends Activity {
                 liveStreamBusy.set(false);
                 return;
             }
-            pcmSnapshot = aiMicPcm.toByteArray();
-            lastStreamPcmLen = pcmSnapshot.length;
+            byte[] full = aiMicPcm.toByteArray();
+            lastStreamPcmLen = full.length;
+            // Cap live preview upload to the latest 10s sliding window (saves ~70% bandwidth/API on long speech!)
+            int maxWindow = AI_SAMPLE_RATE * 2 * 10;
+            if (full.length > maxWindow) {
+                pcmSnapshot = new byte[maxWindow];
+                System.arraycopy(full, full.length - maxWindow, pcmSnapshot, 0, maxWindow);
+            } else {
+                pcmSnapshot = full;
+            }
         }
         streamChunkPeak = 0;
         lastStreamCallMs = System.currentTimeMillis();
@@ -205,6 +216,7 @@ public class MainActivity extends Activity {
     private String pendingImgDir = "fa_to_ar";
     private String pendingImgPTone = "polite_colloquial";
     private String pendingImgStyle = "iraqi";
+    private File pendingCameraFile = null;
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -214,7 +226,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#F5F3EB"));
+        webView.setBackgroundColor(Color.parseColor("#F5F9FB"));
         setContentView(webView);
 
         WebSettings ws = webView.getSettings();
@@ -224,9 +236,9 @@ public class MainActivity extends Activity {
         ws.setAllowFileAccess(true);
         ws.setAllowContentAccess(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setTextZoom(100);
-        ws.setSupportZoom(false);
-        ws.setBuiltInZoomControls(false);
+        ws.setSupportZoom(true);
+        ws.setBuiltInZoomControls(true);
+        ws.setDisplayZoomControls(false);
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebChromeClient(new WebChromeClient());
@@ -372,12 +384,39 @@ public class MainActivity extends Activity {
             }
         } else if (requestCode == REQ_PICK_IMAGE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             handlePickedImageUri(data.getData());
-        } else if (requestCode == REQ_CAMERA_IMAGE && resultCode == RESULT_OK && data != null && data.getExtras() != null) {
-            Object obj = data.getExtras().get("data");
-            if (obj instanceof Bitmap) {
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                ((Bitmap) obj).compress(Bitmap.CompressFormat.JPEG, 92, bos);
-                processImageTranslation(bos.toByteArray());
+        } else if (requestCode == REQ_CAMERA_IMAGE && resultCode == RESULT_OK) {
+            final File camFile = pendingCameraFile;
+            pendingCameraFile = null;
+            if (camFile != null && camFile.exists() && camFile.length() > 1000) {
+                executor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            FileInputStream fis = new FileInputStream(camFile);
+                            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = fis.read(buf)) != -1) bos.write(buf, 0, n);
+                            fis.close();
+                            try { camFile.delete(); } catch (Exception ignored) {}
+                            processImageTranslation(bos.toByteArray());
+                        } catch (Exception e) {
+                            evalJs("window.onNativeImageError(" + JSONObject.quote("تعذّرت قراءة صورة الكاميرا: " + e.getMessage()) + ");");
+                        }
+                    }
+                });
+            } else if (data != null && data.getExtras() != null) {
+                Object obj = data.getExtras().get("data");
+                if (obj instanceof Bitmap) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    ((Bitmap) obj).compress(Bitmap.CompressFormat.JPEG, 92, bos);
+                    processImageTranslation(bos.toByteArray());
+                }
+            }
+        } else if (requestCode == REQ_CAMERA_IMAGE) {
+            if (pendingCameraFile != null) {
+                try { pendingCameraFile.delete(); } catch (Exception ignored) {}
+                pendingCameraFile = null;
             }
         } else if (requestCode == REQ_PICK_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
             String mime = getContentResolver().getType(data.getData());
@@ -969,14 +1008,48 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---- 4-TIER TTS PLAYBACK ----
-    private void playAudioBytes(final byte[] audioBytes, final String ext) throws Exception {
-        final File out = new File(getCacheDir(), "tts_play." + ext);
-        FileOutputStream fos = new FileOutputStream(out);
-        fos.write(audioBytes);
-        fos.flush();
-        fos.close();
+    // ---- 4-TIER LAZY TTS PLAYBACK WITH LOCAL OFFLINE CACHE & 0.75x SHADOWING SPEED ----
+    private String hashTtsKey(String text, String langCode) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] dig = md.digest((langCode + "|" + text.trim()).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(32);
+            for (int i = 0; i < 16; i++) sb.append(String.format("%02x", dig[i] & 0xff));
+            return sb.toString();
+        } catch (Exception e) {
+            return String.valueOf((langCode + "|" + text).hashCode());
+        }
+    }
 
+    private File getTtsCacheDir() {
+        File dir = new File(getCacheDir(), "tts_cache");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private File findCachedTtsFile(String keyHash) {
+        File dir = getTtsCacheDir();
+        File mp3 = new File(dir, keyHash + ".mp3");
+        if (mp3.exists() && mp3.length() > 400) return mp3;
+        File wav = new File(dir, keyHash + ".wav");
+        if (wav.exists() && wav.length() > 400) return wav;
+        return null;
+    }
+
+    private void pruneTtsCache(File dir) {
+        try {
+            File[] files = dir.listFiles();
+            if (files == null || files.length <= 60) return;
+            java.util.Arrays.sort(files, new java.util.Comparator<File>() {
+                @Override public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); }
+            });
+            for (int i = 0; i < files.length - 50; i++) {
+                try { files[i].delete(); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void playAudioFile(final File file, final float rate) {
         mainHandler.post(new Runnable() {
             @Override
             public void run() {
@@ -991,9 +1064,18 @@ public class MainActivity extends Activity {
                     } else {
                         mp.setAudioStreamType(AudioManager.STREAM_MUSIC);
                     }
-                    mp.setDataSource(out.getAbsolutePath());
+                    mp.setDataSource(file.getAbsolutePath());
                     mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-                        @Override public void onPrepared(MediaPlayer player) { player.start(); }
+                        @Override public void onPrepared(MediaPlayer player) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Math.abs(rate - 1.0f) > 0.03f) {
+                                try {
+                                    PlaybackParams params = player.getPlaybackParams();
+                                    params.setSpeed(Math.max(0.5f, Math.min(1.5f, rate)));
+                                    player.setPlaybackParams(params);
+                                } catch (Exception ignored) {}
+                            }
+                            player.start();
+                        }
                     });
                     mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                         @Override public void onCompletion(MediaPlayer player) { releasePlayer(); }
@@ -1010,31 +1092,18 @@ public class MainActivity extends Activity {
         });
     }
 
-    private byte[] wrapPcmAsWav(byte[] pcm, int sampleRate) {
-        int totalDataLen = pcm.length + 36;
-        int byteRate = sampleRate * 2;
-        byte[] h = new byte[44];
-        h[0]='R'; h[1]='I'; h[2]='F'; h[3]='F';
-        h[4]=(byte)(totalDataLen & 0xff); h[5]=(byte)((totalDataLen>>8)&0xff);
-        h[6]=(byte)((totalDataLen>>16)&0xff); h[7]=(byte)((totalDataLen>>24)&0xff);
-        h[8]='W'; h[9]='A'; h[10]='V'; h[11]='E';
-        h[12]='f'; h[13]='m'; h[14]='t'; h[15]=' ';
-        h[16]=16; h[20]=1; h[22]=1;
-        h[24]=(byte)(sampleRate&0xff); h[25]=(byte)((sampleRate>>8)&0xff);
-        h[26]=(byte)((sampleRate>>16)&0xff); h[27]=(byte)((sampleRate>>24)&0xff);
-        h[28]=(byte)(byteRate&0xff); h[29]=(byte)((byteRate>>8)&0xff);
-        h[30]=(byte)((byteRate>>16)&0xff); h[31]=(byte)((byteRate>>24)&0xff);
-        h[32]=2; h[34]=16;
-        h[36]='d'; h[37]='a'; h[38]='t'; h[39]='a';
-        h[40]=(byte)(pcm.length&0xff); h[41]=(byte)((pcm.length>>8)&0xff);
-        h[42]=(byte)((pcm.length>>16)&0xff); h[43]=(byte)((pcm.length>>24)&0xff);
-        byte[] wav = new byte[44 + pcm.length];
-        System.arraycopy(h, 0, wav, 0, 44);
-        System.arraycopy(pcm, 0, wav, 44, pcm.length);
-        return wav;
+    private void playAudioBytes(final byte[] audioBytes, final String ext, final String cacheKeyHash, final float rate) throws Exception {
+        File dir = getTtsCacheDir();
+        final File out = cacheKeyHash != null ? new File(dir, cacheKeyHash + "." + ext) : new File(getCacheDir(), "tts_play." + ext);
+        FileOutputStream fos = new FileOutputStream(out);
+        fos.write(audioBytes);
+        fos.flush();
+        fos.close();
+        if (cacheKeyHash != null) pruneTtsCache(dir);
+        playAudioFile(out, rate);
     }
 
-    private boolean tryGeminiTts(String text, String langCode, String geminiKey) {
+    private boolean tryGeminiTts(String text, String langCode, String geminiKey, String cacheHash, float rate) {
         String[] models = new String[]{"gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"};
         for (String m : models) {
             try {
@@ -1056,14 +1125,14 @@ public class MainActivity extends Activity {
                     .getJSONObject("inlineData").getString("data");
                 byte[] raw = Base64.decode(b64, Base64.DEFAULT);
                 boolean isWav = raw.length > 4 && raw[0] == 'R' && raw[1] == 'I' && raw[2] == 'F' && raw[3] == 'F';
-                playAudioBytes(isWav ? raw : wrapPcmAsWav(raw, 24000), "wav");
+                playAudioBytes(isWav ? raw : AudioDsp.wrapPcmAsWav(raw, 24000), "wav", cacheHash, rate);
                 return true;
             } catch (Exception ignored) {}
         }
         return false;
     }
 
-    private boolean tryDownloadHttpMp3(String urlStr) {
+    private boolean tryDownloadHttpMp3(String urlStr, String cacheHash, float rate) {
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("GET");
@@ -1081,18 +1150,28 @@ public class MainActivity extends Activity {
             conn.disconnect();
             byte[] mp3 = bos.toByteArray();
             if (mp3.length < 400) return false;
-            playAudioBytes(mp3, "mp3");
+            playAudioBytes(mp3, "mp3", cacheHash, rate);
             return true;
         } catch (Exception e) {
             return false;
         }
     }
 
-    private void speakReliable(final String text, final String langCode) {
+    private void speakReliable(final String text, final String langCode, final float rawRate) {
         if (text == null || text.trim().isEmpty()) return;
+        final float rate = rawRate > 0.4f && rawRate <= 1.6f ? rawRate : 1.0f;
         executor.execute(new Runnable() {
             @Override
             public void run() {
+                String cleanText = text.trim();
+                String cacheHash = hashTtsKey(cleanText, langCode);
+                File cached = findCachedTtsFile(cacheHash);
+                if (cached != null) {
+                    cached.setLastModified(System.currentTimeMillis());
+                    playAudioFile(cached, rate);
+                    return;
+                }
+
                 SharedPreferences p = AiEngine.prefs(MainActivity.this);
                 String serverUrl = p.getString("serverUrl", "").trim();
 
@@ -1100,11 +1179,11 @@ public class MainActivity extends Activity {
                     try {
                         String ep = serverUrl.endsWith("/") ? serverUrl + "api/tts" : serverUrl + "/api/tts";
                         JSONObject body = new JSONObject();
-                        body.put("text", text);
+                        body.put("text", cleanText);
                         body.put("lang", langCode);
                         byte[] mp3 = AiEngine.httpPostBytes(ep, body.toString());
                         if (mp3 != null && mp3.length > 500) {
-                            playAudioBytes(mp3, "mp3");
+                            playAudioBytes(mp3, "mp3", cacheHash, rate);
                             return;
                         }
                     } catch (Exception ignored) {}
@@ -1112,24 +1191,24 @@ public class MainActivity extends Activity {
 
                 List<String> gemKeys = AiEngine.getOrderedKeys(MainActivity.this, "geminiKey");
                 for (String gk : gemKeys) {
-                    if (tryGeminiTts(text, langCode, gk)) return;
+                    if (tryGeminiTts(cleanText, langCode, gk, cacheHash, rate)) return;
                 }
 
                 Locale loc = "fa".equals(langCode) ? new Locale("fa", "IR") : new Locale("ar");
                 if (ttsReady && tts != null) {
                     if (tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
                         tts.setLanguage(loc);
-                        tts.setSpeechRate(0.95f);
-                        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "utt_" + System.currentTimeMillis()) == TextToSpeech.SUCCESS) return;
+                        tts.setSpeechRate(0.95f * rate);
+                        if (tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "utt_" + System.currentTimeMillis()) == TextToSpeech.SUCCESS) return;
                     }
                 }
 
                 try {
-                    String trimmed = text.length() > 180 ? text.substring(0, 180) : text;
-                    String tl = "fa".equals(langCode) ? "ur" : "ar";
+                    String trimmed = cleanText.length() > 180 ? cleanText.substring(0, 180) : cleanText;
+                    String tl = "fa".equals(langCode) ? "fa" : "ar";
                     String url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="
                         + tl + "&q=" + URLEncoder.encode(trimmed, "UTF-8");
-                    if (tryDownloadHttpMp3(url)) return;
+                    if (tryDownloadHttpMp3(url, cacheHash, rate)) return;
                 } catch (Exception ignored) {}
 
                 mainHandler.post(new Runnable() {
@@ -1148,11 +1227,11 @@ public class MainActivity extends Activity {
             try {
                 SharedPreferences p = AiEngine.prefs(MainActivity.this);
                 JSONObject obj = new JSONObject();
-                obj.put("geminiKey", p.getString("geminiKey", ""));
-                obj.put("groqKey", p.getString("groqKey", ""));
-                obj.put("deepgramKey", p.getString("deepgramKey", ""));
-                obj.put("cerebrasKey", p.getString("cerebrasKey", ""));
-                obj.put("openrouterKey", p.getString("openrouterKey", ""));
+                obj.put("geminiKey", KeyVault.getSecret(MainActivity.this, "geminiKey"));
+                obj.put("groqKey", KeyVault.getSecret(MainActivity.this, "groqKey"));
+                obj.put("deepgramKey", KeyVault.getSecret(MainActivity.this, "deepgramKey"));
+                obj.put("cerebrasKey", KeyVault.getSecret(MainActivity.this, "cerebrasKey"));
+                obj.put("openrouterKey", KeyVault.getSecret(MainActivity.this, "openrouterKey"));
                 obj.put("serverUrl", p.getString("serverUrl", ""));
                 obj.put("dark", p.getBoolean("dark", false));
                 return obj.toString();
@@ -1163,12 +1242,12 @@ public class MainActivity extends Activity {
         public void saveConfig(String jsonStr) {
             try {
                 JSONObject obj = new JSONObject(jsonStr);
+                if (obj.has("geminiKey")) KeyVault.putSecret(MainActivity.this, "geminiKey", obj.optString("geminiKey", ""));
+                if (obj.has("groqKey")) KeyVault.putSecret(MainActivity.this, "groqKey", obj.optString("groqKey", ""));
+                if (obj.has("deepgramKey")) KeyVault.putSecret(MainActivity.this, "deepgramKey", obj.optString("deepgramKey", ""));
+                if (obj.has("cerebrasKey")) KeyVault.putSecret(MainActivity.this, "cerebrasKey", obj.optString("cerebrasKey", ""));
+                if (obj.has("openrouterKey")) KeyVault.putSecret(MainActivity.this, "openrouterKey", obj.optString("openrouterKey", ""));
                 SharedPreferences.Editor ed = AiEngine.prefs(MainActivity.this).edit();
-                if (obj.has("geminiKey")) ed.putString("geminiKey", obj.optString("geminiKey", "").trim());
-                if (obj.has("groqKey")) ed.putString("groqKey", obj.optString("groqKey", "").trim());
-                if (obj.has("deepgramKey")) ed.putString("deepgramKey", obj.optString("deepgramKey", "").trim());
-                if (obj.has("cerebrasKey")) ed.putString("cerebrasKey", obj.optString("cerebrasKey", "").trim());
-                if (obj.has("openrouterKey")) ed.putString("openrouterKey", obj.optString("openrouterKey", "").trim());
                 if (obj.has("serverUrl")) ed.putString("serverUrl", obj.optString("serverUrl", "").trim());
                 if (obj.has("dark")) ed.putBoolean("dark", obj.optBoolean("dark", false));
                 ed.apply();
@@ -1252,7 +1331,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void speak(final String text, final String langCode) {
-            speakReliable(text, langCode);
+            speakReliable(text, langCode, 1.0f);
+        }
+
+        @JavascriptInterface
+        public void speakWithRate(final String text, final String langCode, final float rate) {
+            speakReliable(text, langCode, rate);
         }
 
         @JavascriptInterface
@@ -1275,9 +1359,16 @@ public class MainActivity extends Activity {
             mainHandler.post(new Runnable() {
                 @Override public void run() {
                     try {
+                        File dir = CameraFileProvider.getCaptureDir(MainActivity.this);
+                        File outFile = new File(dir, "cam_" + System.currentTimeMillis() + ".jpg");
+                        pendingCameraFile = outFile;
+                        Uri uri = CameraFileProvider.createCaptureUri(MainActivity.this, outFile);
                         Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        i.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                         startActivityForResult(i, REQ_CAMERA_IMAGE);
                     } catch (Exception e) {
+                        pendingCameraFile = null;
                         Toast.makeText(MainActivity.this, "تعذّر فتح الكاميرا", Toast.LENGTH_SHORT).show();
                     }
                 }

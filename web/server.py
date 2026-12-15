@@ -20,6 +20,7 @@ import edge_tts
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+SHARED_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "shared"))
 
 SYSTEM_AR_TO_FA = """أنت مترجم خبير ثنائي اللغة (عربي وفارسي إيراني محلي) متخصص في الترجمة من العربية (بكل لهجاتها، بما فيها العراقية والفصحى والخليجية والشامية والمصرية) إلى **الفارسية العامية الإيرانية اليومية (فارسی محاوره‌ای تهرانی)** كما يتحدث بها الناس فعلاً في الشارع والسوق والتاكسي والحياة اليومية.
 
@@ -32,8 +33,9 @@ SYSTEM_AR_TO_FA = """أنت مترجم خبير ثنائي اللغة (عربي 
   "translation": "الترجمة بالفارسية العامية الإيرانية بالخط الفارسي",
   "pronunciation_ar": "طريقة نطق الجملة الفارسية بحروف عربية مشكّلة بوضوح (استخدم پ، چ، ژ، گ عند الحاجة)",
   "pronunciation_lat": "نطق الجملة بحروف لاتينية بسيطة وسهلة القراءة",
-  "formal_alt": "المقابل بالفارسية الرسمية/المهذبة جداً",
-  "note": "ملاحظة عربية قصيرة ومفيدة عن الاستخدام أو فرق اللهجة (جملة واحدة قصيرة، أو سلسلة فارغة إذا لا حاجة)"
+  "formal_alt": "المقابل بالفارسية الرسمية/المهذبة جداً (أو العامي إذا طُلب الرسمي)",
+  "colloquial_pairs": [{"formal": "الكلمة الرسمية", "colloquial": "نفس الكلمة بالعامية"}],
+  "note": "ملاحظة عربية قصيرة ومفيدة عن الاستخدام الشارعي بدون قواعد نحو معقّدة (جملة واحدة قصيرة)"
 }"""
 
 SYSTEM_FA_TO_AR = """أنت مترجم خبير ثنائي اللغة (فارسي وعربي) تفهم **كل أنواع الفارسية**: العامية الإيرانية المحكية (محاوره‌ای)، الأمثال والاصطلاحات الشعبية (مثل: دمت گرم، چاکرتم، بی‌خیال، ولش کن، فدات شم)، الفارسية الرسمية والأدبية والإخبارية، وحتى الـ Pinglish (الفارسية المكتوبة بحروف إنجليزية مثل salam chetori).
@@ -153,7 +155,12 @@ async def handle_translate(request: web.Request):
 
     if direction == "ar_to_fa":
         sys_prompt = SYSTEM_AR_TO_FA
-        tone_hint = "عامية إيرانية ودودة (مع أصدقاء/شباب)" if persian_tone == "casual" else "عامية إيرانية مهذبة (بصيغة شما، للسوق والغرباء)"
+        if persian_tone == "formal":
+            tone_hint = "فارسية رسمية وكتابية فصيحة (فارسی رسمی و کتابی، وضع المقابل العامي في formal_alt)"
+        elif persian_tone == "casual":
+            tone_hint = "عامية إيرانية ودودة (مع أصدقاء/شباب)"
+        else:
+            tone_hint = "عامية إيرانية مهذبة (بصيغة شما، للسوق والغرباء)"
         user_msg = f"درجة الأسلوب المطلوب: {tone_hint}\nالنص العربي للترجمة:\n{text}"
     else:
         sys_prompt = SYSTEM_FA_TO_AR
@@ -196,15 +203,19 @@ async def handle_tts(request: web.Request):
     text = (body.get("text") or "").strip()
     lang = body.get("lang", "fa")  # "fa" or "ar"
     gender = body.get("gender", "male")
+    speed = float(body.get("rate", 1.0) or 1.0)
     if not text:
         return web.json_response({"error": "Empty text"}, status=400)
 
     if lang == "fa":
         voice = "fa-IR-FaridNeural" if gender == "male" else "fa-IR-DilaraNeural"
-        rate = "-2%"
+        base_pct = -2
     else:
         voice = "ar-IQ-BasselNeural" if gender == "male" else "ar-IQ-RanaNeural"
-        rate = "+2%"
+        base_pct = 2
+
+    pct = int(round((max(0.5, min(1.4, speed)) - 1.0) * 100)) + base_pct
+    rate = f"{pct:+d}%"
 
     try:
         comm = edge_tts.Communicate(text[:800], voice=voice, rate=rate)
@@ -262,14 +273,24 @@ async def handle_index(request: web.Request):
     return web.FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
 
+async def handle_sw(request: web.Request):
+    resp = web.FileResponse(os.path.join(STATIC_DIR, "sw.js"))
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def create_app() -> web.Application:
     app = web.Application(client_max_size=15 * 1024 * 1024)
     app.router.add_get("/", handle_index)
+    app.router.add_get("/sw.js", handle_sw)
     app.router.add_get("/api/health", handle_health)
     app.router.add_post("/api/translate", handle_translate)
     app.router.add_post("/api/tts", handle_tts)
     app.router.add_post("/api/stt", handle_stt)
     app.router.add_static("/static", STATIC_DIR, show_index=False)
+    if os.path.isdir(SHARED_DIR):
+        app.router.add_static("/shared", SHARED_DIR, show_index=False)
     return app
 
 

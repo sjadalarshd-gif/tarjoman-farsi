@@ -2,47 +2,60 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ترجمان فارسی</title>
   <style>
+    /* ============================================================
+       TARJOMAN FARSI v4.2 — WCAG 2.2 AA/AAA + BOTTOM-FIRST UX
+       Verified contrast:
+         Light: #00798C on #FFFFFF (5.10:1), on #F5F9FB (4.82:1)
+                #546E7A on #FFFFFF (5.40:1), on #F5F9FB (5.10:1)
+         Dark:  #22D3EE on #0B1014 (10.58:1), #000 on #22D3EE (11.62:1)
+                #94ABB6 on #0B1014 (7.97:1)
+       ============================================================ */
     :root {
       --bg: #F5F9FB;
       --surface: #FFFFFF;
-      --surface-2: #ECF3F6;
-      --surface-3: #DCE8ED;
-      --accent: #00B8D4;
-      --accent-2: #0891B2;
-      --accent-glow: rgba(0, 184, 212, 0.24);
-      --accent-soft: rgba(0, 184, 212, 0.10);
-      --danger: #EF4444;
+      --surface-2: #EAF2F6;
+      --surface-3: #D8E6ED;
+      --accent: #00798C;
+      --accent-hover: #006373;
+      --accent-ink: #FFFFFF;
+      --accent-soft: rgba(0, 121, 140, 0.11);
+      --accent-border: rgba(0, 121, 140, 0.28);
+      --success: #0F766E;
+      --warn: #B45309;
+      --danger: #C62828;
       --text: #0A1419;
-      --text-2: #384C54;
-      --muted: #768C96;
-      --border: rgba(10, 20, 25, 0.07);
-      --shadow-sm: 0 2px 10px rgba(8, 30, 40, 0.04);
-      --shadow-md: 0 10px 30px rgba(8, 30, 40, 0.06);
-      --dock-bg: rgba(255, 255, 255, 0.90);
-      --r-xl: 26px;
-      --r-lg: 20px;
-      --r-md: 15px;
+      --text-2: #2C3E47;
+      --muted: #546E7A;
+      --border: rgba(10, 20, 25, 0.10);
+      --elev-float: 0 10px 28px rgba(8, 30, 40, 0.12);
+      --r-outer: 22px;
+      --r-mid: 14px;
+      --r-in: 10px;
+      --r-pill: 999px;
+      --dock-h: 64px;
     }
 
     body.dark {
       --bg: #000000;
       --surface: #0B1014;
-      --surface-2: #121A20;
-      --surface-3: #1B2730;
+      --surface-2: #121B22;
+      --surface-3: #1A2730;
       --accent: #22D3EE;
-      --accent-2: #00B8D4;
-      --accent-glow: rgba(34, 211, 238, 0.28);
-      --accent-soft: rgba(34, 211, 238, 0.12);
+      --accent-hover: #38E0FA;
+      --accent-ink: #000000;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --accent-border: rgba(34, 211, 238, 0.34);
+      --success: #2DD4BF;
+      --warn: #FBBF24;
+      --danger: #F87171;
       --text: #F2F9FC;
-      --text-2: #B2C7D1;
-      --muted: #6C838F;
-      --border: rgba(242, 249, 252, 0.08);
-      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.45);
-      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.65);
-      --dock-bg: rgba(11, 16, 20, 0.90);
+      --text-2: #C2D4DD;
+      --muted: #94ABB6;
+      --border: rgba(242, 249, 252, 0.11);
+      --elev-float: 0 12px 32px rgba(0, 0, 0, 0.72);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -53,279 +66,167 @@
       color: var(--text);
       font-family: 'Segoe UI', 'Noto Sans Arabic', 'Tahoma', system-ui, -apple-system, sans-serif;
       overflow: hidden;
-      user-select: none;
       -webkit-font-smoothing: antialiased;
     }
 
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     svg.ic {
-      width: 20px; height: 20px;
+      width: 21px; height: 21px;
       stroke: currentColor; fill: none;
       stroke-width: 1.95; stroke-linecap: round; stroke-linejoin: round;
       flex-shrink: 0;
     }
     svg.ic-sm { width: 17px; height: 17px; }
-    svg.ic-lg { width: 22px; height: 22px; }
+    svg.ic-lg { width: 24px; height: 24px; }
+
+    .hidden { display: none !important; }
 
     .app {
       display: flex;
       flex-direction: column;
       height: 100dvh;
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
       position: relative;
+      background: var(--bg);
     }
 
-    /* ======== ULTRA-CLEAN TOP BAR ======== */
+    /* ======== QUIET TOP BAR (48px, 2 CONTROLS ONLY) ======== */
     .topbar {
       flex-shrink: 0;
-      height: 58px;
-      padding: 0 16px;
+      height: 52px;
+      padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
       z-index: 20;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      min-height: 44px;
+      padding: 0 4px;
+      font-family: inherit;
     }
-    .brand-svg {
-      width: 34px; height: 34px;
-      border-radius: 11px;
-      background: #060A0D;
+    .brand-mark {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       display: grid;
       place-items: center;
-      box-shadow: 0 4px 14px var(--accent-glow);
-      flex-shrink: 0;
+      color: var(--accent);
     }
     .brand-name {
-      font-size: 1.02rem;
-      font-weight: 900;
+      font-size: 1.04rem;
+      font-weight: 800;
       letter-spacing: -0.2px;
-      color: var(--text);
     }
     .ai-dot {
-      width: 7px; height: 7px;
+      width: 8px; height: 8px;
       border-radius: 50%;
       background: var(--muted);
       display: inline-block;
-      margin-right: 5px;
+      margin-right: 6px;
       vertical-align: middle;
     }
-    .ai-dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .ai-dot.on { background: var(--accent); }
 
-    .top-acts {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Uiverse-inspired Animated Sun/Moon Sliding Switch */
-    .uiv-switch {
-      width: 52px; height: 30px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 3px;
-      position: relative;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      box-shadow: var(--shadow-sm);
-      flex-shrink: 0;
-    }
-    .uiv-thumb {
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      background: var(--accent);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      transition: transform 0.28s cubic-bezier(.34,1.56,.64,1);
-      box-shadow: 0 2px 8px var(--accent-glow);
-    }
-    body.dark .uiv-thumb { transform: translateX(-22px); color: #000; }
-
-    /* Fixed 36x36 Icon Buttons */
+    .top-acts { display: flex; align-items: center; gap: 6px; }
     .t-btn {
-      width: 36px; height: 36px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      width: 44px; height: 44px;
+      border-radius: var(--r-mid);
+      border: 1px solid transparent;
+      background: transparent;
       color: var(--text-2);
       display: grid;
       place-items: center;
       cursor: pointer;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.14s, border-color 0.18s, color 0.18s, background 0.18s;
-      flex-shrink: 0;
-      position: relative;
+      transition: background 0.16s, color 0.16s;
     }
-    .t-btn:active { transform: scale(0.91); }
+    .t-btn:active { background: var(--surface-2); }
     .t-btn.on {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 14px var(--accent-glow);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
-    body.dark .t-btn.on { color: #000; }
 
     /* ======== MAIN VIEWPORT ======== */
-    .main-scroll {
+    .main-viewport {
       flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    .scroll-area {
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
-      padding: 4px 16px 104px;
+      padding: 12px 14px 16px;
       -webkit-overflow-scrolling: touch;
     }
-    .screen { display: none; animation: fadeIn 0.2s ease; }
-    .screen.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* ======== SLEEK LANGUAGE RAIL ======== */
-    .lang-rail {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .lang-pill {
-      flex: 1;
-      height: 40px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-    .lang-pill.tgt {
-      color: var(--accent);
-      border-color: var(--accent-glow);
-      background: var(--accent-soft);
-    }
-    .swap-orb {
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
-    }
-    .swap-orb.rot { transform: rotate(180deg); }
-    .swap-orb:active { transform: scale(0.9); }
-
-    /* Compact Dialect/Tone Segmented Switch */
-    .tone-seg {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      background: var(--surface-2);
-      border-radius: 13px;
-      padding: 3px;
-      margin-bottom: 12px;
-      height: 36px;
-    }
-    .tone-opt {
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 0.75rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.16s;
-    }
-    .tone-opt.active {
-      background: var(--surface);
-      color: var(--accent);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* ======== EDITORIAL INPUT CANVAS (Uiverse Focus Beam + Zero Layout Shift) ======== */
+    /* ======== SCREEN 1: TRANSLATE — CLEAN CANVAS + BOTTOM THUMB STAGE ======== */
     .composer {
       background: var(--surface);
-      border-radius: var(--r-xl);
-      padding: 14px 16px 13px;
-      box-shadow: var(--shadow-md);
+      border-radius: var(--r-outer);
       border: 1px solid var(--border);
+      padding: 10px 14px 12px;
       margin-bottom: 12px;
-      position: relative;
-      overflow: visible;
     }
-    .composer-beam {
-      position: absolute;
-      bottom: 0; left: 50%;
-      width: 0; height: 2.5px;
-      background: linear-gradient(90deg, transparent, var(--accent), transparent);
-      transform: translateX(-50%);
-      transition: width 0.32s cubic-bezier(.22,1,.36,1);
-    }
-    .composer:focus-within .composer-beam { width: 92%; }
-
-    .comp-top {
+    .composer:focus-within { border-color: var(--accent); }
+    .comp-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 4px;
-      min-height: 28px;
+      min-height: 36px;
+      margin-bottom: 2px;
     }
-    .comp-tools-top {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .comp-lang-hint {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
     }
-    .sm-ico {
-      width: 30px; height: 30px;
-      border-radius: 9px;
+    .comp-tools { display: flex; align-items: center; gap: 4px; }
+    .icon-tap {
+      min-width: 44px; height: 44px;
+      border-radius: var(--r-in);
       border: none;
-      background: var(--surface-2);
+      background: transparent;
       color: var(--text-2);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform 0.14s, color 0.15s;
-      flex-shrink: 0;
-    }
-    .sm-ico:active { transform: scale(0.9); color: var(--accent); }
-    .sm-ico.danger { color: var(--danger); }
-
-    /* Non-Intrusive Compact Single-Line Correction Pill */
-    .fix-pill-btn {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1px solid var(--accent-glow);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-family: inherit;
-      font-size: 0.7rem;
-      font-weight: 800;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       cursor: pointer;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
     }
-    .fix-drawer {
-      margin-top: 6px;
-      padding: 7px 10px;
-      border-radius: 11px;
-      background: var(--surface-2);
-      font-size: 0.74rem;
-      line-height: 1.5;
-      color: var(--text-2);
-    }
+    .icon-tap:active { background: var(--surface-2); }
+    .icon-tap.danger { color: var(--danger); }
 
     textarea#srcInput {
       width: 100%;
@@ -335,1400 +236,1447 @@
       background: transparent;
       color: var(--text);
       font-family: inherit;
-      font-size: 1.16rem;
+      font-size: 1.2rem;
       font-weight: 600;
       line-height: 1.62;
       min-height: 76px;
-      user-select: text;
+      max-height: 220px;
     }
-    textarea#srcInput::placeholder { color: var(--muted); font-weight: 500; opacity: 0.65; }
-
-    /* Fixed-Geometry Icon Action Bar (ZERO RESIZING EVER!) */
-    .comp-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 10px;
-      margin-top: 6px;
-      border-top: 1px solid var(--border);
-    }
-    .attach-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .plus-orb {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.24s cubic-bezier(.34,1.56,.64,1), background 0.18s, color 0.18s, border-color 0.18s;
-    }
-    .plus-orb.open {
-      transform: rotate(45deg);
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
-    body.dark .plus-orb.open { color: #000; }
-
-    .attach-pop {
-      position: absolute;
-      top: 52px;
-      right: 0;
-      width: 230px;
-      background: var(--dock-bg);
-      border: 1px solid var(--accent-glow);
-      backdrop-filter: blur(20px);
-      border-radius: 20px;
-      padding: 6px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
-      z-index: 40;
-      animation: popDown 0.18s cubic-bezier(.22,1,.36,1);
-    }
-    @keyframes popDown {
-      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .att-item {
-      width: 100%;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      border-radius: 14px;
-      padding: 10px 11px;
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      text-align: right;
-      transition: background 0.14s;
-    }
-    .att-item:active { background: var(--accent-soft); }
-    .att-ico {
-      width: 32px; height: 32px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .att-sub {
-      display: block;
-      font-size: 0.66rem;
-      font-weight: 600;
+    textarea#srcInput::placeholder {
       color: var(--muted);
-      margin-top: 1px;
+      font-weight: 500;
+      opacity: 1;
     }
 
-    /* Settings Provider Guide Cards */
-    .prov-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .prov-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 5px;
-    }
-    .prov-name {
-      font-size: 0.86rem;
-      font-weight: 900;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .prov-badge {
-      font-size: 0.64rem;
-      font-weight: 800;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 2px 7px;
-      border-radius: 99px;
-    }
-    .prov-desc {
-      font-size: 0.72rem;
-      color: var(--muted);
-      line-height: 1.5;
-      margin-bottom: 8px;
-    }
-    .prov-act-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 7px;
-    }
-    .get-key-btn {
-      height: 28px;
-      padding: 0 11px;
-      border-radius: 99px;
-      border: 1px solid var(--accent-glow);
+    .fix-pill-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--accent-border);
       background: var(--accent-soft);
       color: var(--accent);
       font-family: inherit;
-      font-size: 0.71rem;
-      font-weight: 800;
+      font-size: 0.78rem;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       cursor: pointer;
     }
-    .get-key-btn:active { transform: scale(0.95); background: var(--accent); color: #fff; }
-    .adv-det {
-      margin-top: 6px;
+    .fix-drawer {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: var(--r-in);
       background: var(--surface-2);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 0.76rem;
-      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-2);
     }
-    .adv-det summary { cursor: pointer; font-weight: 800; }
 
-    .primary-icons {
-      display: flex;
+    /* Keyboard-visible quick send bar */
+    .kbd-bar {
+      display: none;
       align-items: center;
-      gap: 7px;
-    }
-    /* Fixed 40x40 Voice Mode Chip (AI / Live) */
-    .vmode-btn {
-      width: 40px; height: 40px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 0.68rem;
-      font-weight: 900;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all 0.16s;
-    }
-    .vmode-btn.ai {
-      color: var(--accent);
-      border-color: var(--accent-glow);
-      background: var(--accent-soft);
-    }
-
-    /* Fixed 46x46 Mic Orb */
-    .mic-orb {
-      width: 46px; height: 46px;
-      border-radius: 50%;
-      border: 1.5px solid var(--accent-glow);
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.14s, background 0.18s;
-    }
-    .mic-orb:active { transform: scale(0.91); }
-    .mic-orb.listening {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
-      animation: micRing 1.1s infinite;
-    }
-    @keyframes micRing {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
-      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-    }
-
-    /* Fixed 46x46 Translate Orb (Uiverse Morphing 3-Dot Loader — NEVER CHANGES SIZE!) */
-    .go-orb {
-      width: 46px; height: 46px;
-      border-radius: 50%;
-      border: none;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: 0 6px 18px var(--accent-glow);
-      transition: transform 0.14s, opacity 0.15s;
-    }
-    body.dark .go-orb { color: #000; }
-    .go-orb:active { transform: scale(0.91); }
-    .go-orb:disabled { opacity: 0.92; cursor: default; }
-
-    /* Uiverse 3-Dot Wave Loader Inside Fixed 46x46 Orb */
-    .uiv-dots {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-    }
-    .uiv-dots i {
-      width: 5.5px; height: 5.5px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: uivBounce 1.1s infinite ease-in-out both;
-    }
-    .uiv-dots i:nth-child(1) { animation-delay: -0.28s; }
-    .uiv-dots i:nth-child(2) { animation-delay: -0.14s; }
-    @keyframes uivBounce {
-      0%, 80%, 100% { transform: scale(0.35); opacity: 0.45; }
-      40% { transform: scale(1.1); opacity: 1; }
-    }
-
-    /* Media Preview */
-    .media-preview {
-      border-radius: 18px;
-      overflow: hidden;
-      margin-bottom: 12px;
-      position: relative;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
       background: var(--surface);
-      box-shadow: var(--shadow-sm);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
     }
-    .media-preview img { width: 100%; max-height: 175px; object-fit: cover; display: block; }
+    body.kbd-open .kbd-bar { display: flex; }
+    body.kbd-open .thumb-stage,
+    body.kbd-open .bottom-dock,
+    body.kbd-open .smart-empty { display: none !important; }
+
+    /* Smart Empty State (Daily Street Idiom + Quick Chips) */
+    .smart-empty { display: flex; flex-direction: column; gap: 10px; }
+    .daily-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      padding: 14px 16px;
+    }
+    .daily-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .daily-fa {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .daily-pr { font-size: 0.88rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .daily-ar { font-size: 0.96rem; font-weight: 700; color: var(--text-2); margin-bottom: 10px; }
+    .daily-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .quick-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .quick-chip {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .quick-chip:active { background: var(--surface-2); }
+
+    /* Media Preview & Shimmer */
+    .media-preview {
+      position: relative;
+      margin-bottom: 12px;
+      border-radius: var(--r-mid);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .media-preview img { width: 100%; max-height: 180px; object-fit: cover; display: block; }
     .media-preview-x {
       position: absolute; top: 8px; left: 8px;
-      width: 30px; height: 30px; border-radius: 50%;
-      border: none; background: rgba(0,0,0,0.68); color: #fff;
-      display: grid; place-items: center; cursor: pointer;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.72);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
     }
 
-    /* Uiverse Shimmer Skeleton */
     .shimmer-card {
       background: var(--surface);
-      border-radius: var(--r-xl);
-      padding: 18px;
       border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      padding: 18px;
       margin-bottom: 12px;
     }
     .sh-bar {
-      height: 13px; border-radius: 8px; margin-bottom: 10px;
-      background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.1s infinite;
+      height: 14px; border-radius: 8px;
+      background: var(--surface-2);
+      margin-bottom: 10px;
+      animation: pulse 1.2s ease-in-out infinite;
     }
-    .sh-bar.w1 { height: 22px; width: 72%; }
-    .sh-bar.w2 { width: 48%; }
+    .sh-bar.w1 { width: 78%; height: 22px; }
+    .sh-bar.w2 { width: 52%; }
     .sh-bar.w3 { width: 88%; margin-bottom: 0; }
-    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
 
-    /* ======== FLAGSHIP RESULT SURFACE ======== */
+    /* Flagship Result Card — Primary Visual Focus */
     .result-card {
       background: var(--surface);
-      border-radius: var(--r-xl);
-      padding: 16px 16px 12px;
-      box-shadow: var(--shadow-md);
-      border: 1px solid var(--border);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--r-outer);
+      padding: 16px;
       margin-bottom: 12px;
     }
     .res-hdr {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 10px;
     }
     .res-chip {
-      font-size: 0.7rem;
+      font-size: 0.78rem;
       font-weight: 800;
       color: var(--accent);
       background: var(--accent-soft);
-      padding: 3px 10px;
-      border-radius: 999px;
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
     }
-    .res-eng { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
-    .res-ex {
-      font-size: 0.82rem;
+    .res-eng {
+      font-size: 0.74rem;
+      font-weight: 700;
       color: var(--muted);
+    }
+    .res-ex {
+      font-size: 0.84rem;
+      color: var(--text-2);
       background: var(--surface-2);
-      border-radius: 12px;
-      padding: 8px 11px;
+      padding: 8px 10px;
+      border-radius: var(--r-in);
       margin-bottom: 10px;
       line-height: 1.5;
-      user-select: text;
+      white-space: pre-wrap;
     }
     .res-txt {
-      font-size: 1.46rem;
-      font-weight: 900;
-      line-height: 1.58;
+      font-size: 1.62rem;
+      font-weight: 800;
+      line-height: 1.55;
       color: var(--text);
-      margin-bottom: 12px;
-      word-break: break-word;
+      margin-bottom: 10px;
       user-select: text;
+      white-space: pre-wrap;
     }
     .res-row {
+      padding-top: 10px;
+      margin-top: 10px;
       border-top: 1px solid var(--border);
-      padding: 9px 0;
     }
-    .res-lbl { font-size: 0.68rem; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
-    .pron-ar { font-size: 1.02rem; font-weight: 800; color: var(--accent); }
-    .pron-lat { font-size: 0.8rem; color: var(--muted); font-family: system-ui, sans-serif; margin-top: 1px; }
-    .alt-flex { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .alt-val { font-size: 0.94rem; font-weight: 700; color: var(--text-2); line-height: 1.5; }
+    .res-lbl {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .pron-ar { font-size: 1.02rem; font-weight: 700; color: var(--accent); line-height: 1.55; }
+    .pron-lat { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+    .alt-flex { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .alt-val { font-size: 1.02rem; font-weight: 700; color: var(--text-2); line-height: 1.55; flex: 1; user-select: text; }
 
-    /* Pure 5-Icon Action Strip (Fixed 42px height, zero word clutter!) */
-    .res-icons {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
+    /* Visual Spoken-vs-Written Diff Chips (ZERO Grammar Paragraphs!) */
+    .diff-wrap {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
+      margin-top: 6px;
+    }
+    .diff-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .diff-frm { color: var(--muted); text-decoration: line-through; }
+    .diff-arr { color: var(--muted); font-size: 0.74rem; }
+    .diff-col { color: var(--accent); font-weight: 800; }
+
+    .res-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 14px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
     }
-    .ri-btn {
-      height: 42px;
-      border-radius: 13px;
-      border: none;
+    .act-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: var(--r-mid);
+      border: 1px solid var(--border);
       background: var(--surface-2);
-      color: var(--text-2);
-      display: grid;
-      place-items: center;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       cursor: pointer;
-      transition: transform 0.14s, background 0.15s, color 0.15s;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
     }
-    .ri-btn:active { transform: scale(0.91); }
-    .ri-btn.accent { background: var(--accent-soft); color: var(--accent); }
-    .ri-btn.saved { background: var(--accent); color: #fff; }
-    body.dark .ri-btn.saved { color: #000; }
+    .act-btn:active { opacity: 0.82; }
+    .act-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .act-btn.saved {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
 
-    /* ======== PERSIAN LEARNING COACH CARD ======== */
+    /* Clean Vocab Coach Card */
     .coach {
       background: var(--surface);
-      border-radius: var(--r-xl);
-      padding: 15px;
-      border: 1px solid var(--accent-glow);
-      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      padding: 14px;
       margin-bottom: 12px;
     }
     .coach-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 9px;
-    }
-    .coach-ttl {
-      font-size: 0.82rem;
-      font-weight: 900;
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .coach-note {
-      font-size: 0.83rem;
-      line-height: 1.7;
-      color: var(--text-2);
-      margin-bottom: 9px;
-    }
-    .coach-rule {
-      background: var(--accent-soft);
-      border-right: 3px solid var(--accent);
-      border-radius: 11px;
-      padding: 8px 11px;
-      font-size: 0.79rem;
-      line-height: 1.6;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+      font-weight: 800;
       color: var(--text);
+    }
+    .coach-note { font-size: 0.86rem; color: var(--text-2); line-height: 1.55; margin-bottom: 8px; }
+    .coach-tip {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 8px 10px;
+      border-radius: var(--r-in);
       margin-bottom: 10px;
+      font-weight: 700;
     }
-    .coach-rule strong { color: var(--accent); }
-
-    .vocab-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .v-card {
-      background: var(--surface-2);
-      border-radius: 14px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      cursor: pointer;
-      transition: transform 0.14s, background 0.15s;
-    }
-    .v-card:active { transform: scale(0.95); background: var(--accent-soft); }
-    .v-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
-    .v-fa { font-size: 0.95rem; font-weight: 900; color: var(--accent); line-height: 1.3; }
-    .v-star {
-      width: 26px; height: 26px;
-      border-radius: 8px; border: none;
-      background: var(--surface); color: var(--muted);
-      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
-    }
-    .v-star.saved { color: var(--accent); background: var(--accent-soft); }
-    .v-ar { font-size: 0.77rem; font-weight: 700; color: var(--text); }
-    .v-sub { font-size: 0.69rem; color: var(--muted); display: flex; justify-content: space-between; gap: 4px; margin-top: 2px; }
-
-    .coach-ex {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
+    .vocab-list { display: flex; flex-direction: column; gap: 8px; }
+    .v-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r-mid);
+      background: var(--surface-2);
     }
-    .ce-fa { font-size: 0.94rem; font-weight: 800; color: var(--text); }
-    .ce-pr { font-size: 0.75rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
-    .ce-ar { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+    .v-main { flex: 1; min-width: 0; }
+    .v-fa { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+    .v-ar { font-size: 0.86rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
+    .v-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .coach-ex {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r-mid);
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
-    .rnd-spk {
-      width: 36px; height: 36px;
-      border-radius: 50%; border: none;
-      background: var(--surface-2); color: var(--accent);
-      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    /* ======== BOTTOM THUMB ACTION STAGE (GOOGLE TRANSLATE M3 ERGONOMICS) ======== */
+    .thumb-stage {
+      flex-shrink: 0;
+      padding: 10px 14px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 15;
     }
-    .rnd-spk:active { transform: scale(0.9); background: var(--accent-soft); }
-
-    /* ======== CONVERSATION MODE ======== */
-    .conv-bar-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .conv-ico-pill {
-      height: 36px; padding: 0 12px;
-      border-radius: 12px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text-2);
-      font-family: inherit; font-size: 0.74rem; font-weight: 800;
-      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    .lang-rail {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .conv-ico-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    body.dark .conv-ico-pill.active { color: #000; }
-
-    .conv-live {
-      background: rgba(239, 68, 68, 0.12);
-      color: var(--danger);
-      border-radius: 14px;
-      padding: 10px 13px;
-      font-size: 0.83rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-    .conv-stream { display: flex; flex-direction: column; gap: 10px; padding-bottom: 94px; }
-    .chat-b {
-      max-width: 88%; padding: 12px 14px; border-radius: 20px;
-      border: 1px solid var(--border); box-shadow: var(--shadow-sm);
-    }
-    .chat-b.me { align-self: flex-start; background: var(--surface); border-right: 3px solid var(--accent); }
-    .chat-b.me.flipped { transform: rotate(180deg); border-right: none; border-left: 3px solid var(--accent); }
-    .chat-b.other { align-self: flex-end; background: var(--accent-soft); border-left: 3px solid var(--accent); }
-    .cb-orig { font-size: 0.77rem; color: var(--muted); margin-bottom: 3px; }
-    .cb-tr { font-size: 1.12rem; font-weight: 900; color: var(--text); }
-    .cb-pr { font-size: 0.77rem; color: var(--accent); font-weight: 700; margin-top: 2px; }
-    .cb-acts { display: flex; gap: 6px; margin-top: 8px; }
-
-    .conv-dock {
-      position: fixed;
-      bottom: 84px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 32px); max-width: 528px;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-      z-index: 18;
-    }
-    .cmic {
-      height: 48px; border: none; border-radius: 16px;
-      font-family: inherit; font-size: 0.86rem; font-weight: 900;
-      display: flex; align-items: center; justify-content: center; gap: 7px;
-      cursor: pointer; transition: transform 0.14s;
-    }
-    .cmic.ar { background: var(--accent); color: #fff; box-shadow: 0 6px 18px var(--accent-glow); }
-    body.dark .cmic.ar { color: #000; }
-    .cmic.fa { background: var(--surface); color: var(--text); border: 1.5px solid var(--accent-glow); box-shadow: var(--shadow-sm); }
-    .cmic.listening { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
-    .cmic:active { transform: scale(0.95); }
-
-    /* ======== LEARN HUB & SAVED ======== */
-    .seg-ctrl {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-      background: var(--surface-2); border-radius: 14px; padding: 3px;
-      margin-bottom: 12px; height: 40px;
-    }
-    .seg-tab {
-      border: none; border-radius: 11px; background: transparent;
-      color: var(--muted); font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
-    }
-    .seg-tab.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
-
-    .fc-stage { perspective: 1000px; margin-bottom: 12px; }
-    .fc-card {
-      width: 100%; min-height: 205px; position: relative;
-      transform-style: preserve-3d; transition: transform 0.44s cubic-bezier(.22,1,.36,1); cursor: pointer;
-    }
-    .fc-card.flipped { transform: rotateY(180deg); }
-    .fc-face {
-      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-      border-radius: 24px; padding: 20px; display: flex; flex-direction: column;
-      justify-content: space-between; align-items: center; text-align: center;
-    }
-    .fc-front {
-      background: linear-gradient(145deg, #061318, #0B252E);
-      border: 1.5px solid var(--accent-glow);
-      color: #fff;
-      box-shadow: 0 10px 28px rgba(0, 184, 212, 0.18);
-    }
-    .fc-back {
-      background: var(--surface); border: 1.5px solid var(--accent);
-      color: var(--text); transform: rotateY(180deg);
-    }
-    .fc-meta { width: 100%; display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; opacity: 0.78; }
-    .fc-word { font-size: 1.95rem; font-weight: 900; line-height: 1.4; }
-    .fc-sub { font-size: 0.85rem; font-weight: 700; color: var(--accent); }
-    .fc-ctrls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; }
-    .fc-btn {
-      width: 46px; height: 46px; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow-sm);
-    }
-    .fc-btn.main { width: 54px; height: 54px; background: var(--accent); color: #fff; border: none; box-shadow: 0 6px 18px var(--accent-glow); }
-    body.dark .fc-btn.main { color: #000; }
-
-    .search-bar {
-      height: 44px; display: flex; align-items: center; gap: 9px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 15px; padding: 0 13px; margin-bottom: 10px; color: var(--muted);
-    }
-    .search-bar input {
-      flex: 1; border: none; outline: none; background: transparent;
-      color: var(--text); font-family: inherit; font-size: 0.88rem; font-weight: 600; user-select: text;
-    }
-    .cats-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
-    .cats-row::-webkit-scrollbar { display: none; }
-    .cat-btn {
-      height: 33px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text-2); font-family: inherit;
-      font-size: 0.75rem; font-weight: 800; white-space: nowrap; cursor: pointer;
-    }
-    .cat-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    body.dark .cat-btn.active { color: #000; }
-
-    .list-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 12px 14px; margin-bottom: 8px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .lc-main { flex: 1; min-width: 0; }
-    .lc-ar { font-size: 0.77rem; color: var(--muted); font-weight: 700; }
-    .lc-fa { font-size: 1.05rem; font-weight: 900; color: var(--text); margin: 2px 0; }
-    .lc-pr { font-size: 0.74rem; color: var(--accent); font-weight: 700; }
-    .lc-acts { display: flex; gap: 6px; flex-shrink: 0; }
-
-    /* ======== FLOATING GLASS PILL BOTTOM DOCK (ICON-ONLY MINIMALISM!) ======== */
-    .dock-wrap {
-      position: fixed;
-      bottom: 14px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 44px); max-width: 380px;
-      z-index: 25;
-    }
-    .dock {
-      height: 58px;
-      background: var(--dock-bg);
+    .lang-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--r-mid);
       border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      border-radius: 999px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 5px;
-      box-shadow: var(--shadow-md);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
     }
-    .nav-btn {
+    .lang-btn.tgt {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .swap-orb {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+    .swap-orb.rot { transform: rotate(180deg); }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .side-action {
+      min-width: 82px;
+      height: 48px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .side-action:active { background: var(--surface-3); }
+
+    /* SINGLE VISUAL HERO BUTTON */
+    .hero-cluster {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .hero-mic {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: var(--elev-float);
+      transition: transform 0.15s;
+    }
+    .hero-mic:active { transform: scale(0.93); }
+    .hero-mic.listening {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+    .hero-send {
+      min-width: 54px; height: 50px;
+      padding: 0 16px;
+      border-radius: var(--r-pill);
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Upward Attachment Popover */
+    .attach-wrap { position: relative; }
+    .attach-pop {
+      position: absolute;
+      bottom: 58px;
+      left: 0;
+      width: 248px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      box-shadow: var(--elev-float);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 40;
+    }
+    .att-item {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: var(--r-mid);
       border: none;
       background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .att-item:active { background: var(--surface-2); }
+    .att-title { font-size: 0.86rem; font-weight: 800; display: block; }
+    .att-sub { font-size: 0.74rem; color: var(--muted); display: block; }
+
+    /* ======== BOTTOM NAVIGATION DOCK (SVG + ARABIC LABEL, >=48px) ======== */
+    .bottom-dock {
+      flex-shrink: 0;
+      height: var(--dock-h);
+      padding: 4px 10px env(safe-area-inset-bottom, 6px);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      z-index: 25;
+    }
+    .nav-btn {
+      min-height: 50px;
+      border: none;
+      border-radius: var(--r-mid);
+      background: transparent;
       color: var(--muted);
-      border-radius: 999px;
+      font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 3px;
       cursor: pointer;
-      position: relative;
-      transition: color 0.18s, background 0.18s;
+      font-size: 0.74rem;
+      font-weight: 800;
     }
     .nav-btn.active {
       color: var(--accent);
       background: var(--accent-soft);
     }
-    .nav-btn .ndot {
-      width: 4px; height: 4px; border-radius: 50%;
-      background: var(--accent);
-      opacity: 0; transform: scale(0);
-      transition: all 0.2s;
-    }
-    .nav-btn.active .ndot { opacity: 1; transform: scale(1); }
 
-    /* ======== FULLSCREEN SHOW CARD ======== */
-    .show-overlay {
-      position: fixed; inset: 0; z-index: 90;
-      background: #000;
-      color: #fff;
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 24px 20px 32px; text-align: center;
+    /* ======== SCREEN 2: FACE-TO-FACE CONVERSATION ======== */
+    .conv-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
     }
-    .show-top { display: flex; justify-content: space-between; align-items: center; }
-    .show-body { transition: transform 0.3s; }
-    .show-body.rotated { transform: rotate(90deg); }
-    .show-main { font-size: 2.35rem; font-weight: 900; line-height: 1.5; color: #fff; }
-    .show-pron { font-size: 1.1rem; color: #22D3EE; font-weight: 700; margin-top: 10px; }
-    .show-spk {
-      width: 64px; height: 64px; border-radius: 50%; border: none;
-      background: #22D3EE; color: #000;
-      display: inline-grid; place-items: center; cursor: pointer;
-      box-shadow: 0 0 28px rgba(34, 211, 238, 0.45);
+    .pill-btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
     }
-
-    /* ======== SETTINGS & API VAULT SHEET ======== */
-    .sheet-wrap {
-      position: fixed; inset: 0; z-index: 80;
-      display: flex; align-items: flex-end; justify-content: center;
-    }
-    .sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(5px); }
-    .sheet-card {
-      position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
-      background: var(--surface); border-top: 1px solid var(--border);
-      border-top-left-radius: 28px; border-top-right-radius: 28px;
-      padding: 12px 18px 26px;
-      animation: slideUp 0.24s cubic-bezier(.22,1,.36,1);
-    }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .sheet-handle { width: 40px; height: 4px; border-radius: 99px; background: var(--surface-3); margin: 0 auto 14px; }
-    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .sheet-title { font-size: 1rem; font-weight: 900; }
-
-    .vault-tip {
+    .pill-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .conv-live {
+      margin: 8px 14px 0;
+      padding: 10px 14px;
+      border-radius: var(--r-mid);
       background: var(--accent-soft);
-      border-radius: 14px; padding: 10px 12px;
-      font-size: 0.75rem; line-height: 1.6; color: var(--text-2);
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .chat-b {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      padding: 14px;
       margin-bottom: 10px;
     }
-    .fld-hdr { display: flex; justify-content: space-between; align-items: center; margin: 11px 0 5px; }
-    .fld-lbl { font-size: 0.75rem; font-weight: 800; color: var(--text-2); }
-    .key-cnt {
-      font-size: 0.68rem; font-weight: 800; padding: 2px 8px;
-      border-radius: 99px; background: var(--surface-2); color: var(--muted);
-    }
-    .key-cnt.has { background: var(--accent-soft); color: var(--accent); }
-    .fld-inp {
-      width: 100%; padding: 10px 12px; border-radius: 13px;
-      border: 1.5px solid var(--border); background: var(--surface-2);
-      color: var(--text); font-family: monospace; font-size: 0.78rem;
-      line-height: 1.5; outline: none; user-select: text;
-    }
-    .fld-inp:focus { border-color: var(--accent); }
-    textarea.fld-inp { min-height: 52px; resize: vertical; }
-    .save-btn {
-      width: 100%; height: 46px; margin-top: 16px; border: none; border-radius: 15px;
-      background: var(--accent); color: #fff; font-family: inherit;
-      font-size: 0.9rem; font-weight: 900; cursor: pointer;
-      box-shadow: 0 6px 18px var(--accent-glow);
-    }
-    body.dark .save-btn { color: #000; }
+    .chat-b.me { border-right: 4px solid var(--accent); }
+    .chat-b.other { border-left: 4px solid var(--muted); }
+    .chat-b.flipped { transform: rotate(180deg); }
+    .cb-orig { font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; }
+    .cb-tr { font-size: 1.2rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .cb-pr { font-size: 0.86rem; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+    .cb-acts { display: flex; gap: 8px; }
 
-    /* ======== TELEGRAM-TURQUOISE GLOWING LIVE VOICE OVERLAY ======== */
-    .lv-wrap {
-      position: fixed; inset: 0; z-index: 88;
-      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-      background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(8px);
-      padding: 16px 14px 20px; animation: fadeIn 0.18s ease;
+    .conv-dock {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
     }
-    .lv-inner { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 11px; }
-    .lv-top-row { display: flex; align-items: center; justify-content: space-between; }
-    .lv-pill {
-      background: rgba(11, 16, 20, 0.95);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      color: #E6FAFF; border-radius: 999px; padding: 6px 13px;
-      font-size: 0.74rem; font-weight: 800;
+    .cmic {
+      min-height: 54px;
+      border-radius: var(--r-pill);
+      border: none;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
     }
-    .lv-box-row { display: flex; align-items: center; gap: 10px; }
-    .lv-box {
-      flex: 1; min-height: 116px; max-height: 230px; overflow-y: auto;
-      background: #060B0E;
-      border: 1.5px solid rgba(34, 211, 238, 0.70);
-      border-radius: 22px; padding: 15px 16px;
-      box-shadow: 0 0 28px rgba(34, 211, 238, 0.28), inset 0 0 18px rgba(0, 184, 212, 0.14);
-      animation: lvGlow 2.4s ease-in-out infinite;
-    }
-    @keyframes lvGlow {
-      0%, 100% { box-shadow: 0 0 22px rgba(34, 211, 238, 0.24), inset 0 0 14px rgba(0, 184, 212, 0.12); }
-      50% { box-shadow: 0 0 36px rgba(34, 211, 238, 0.44), inset 0 0 22px rgba(0, 184, 212, 0.22); }
-    }
-    .lv-text { font-size: 1.15rem; line-height: 1.72; font-weight: 700; color: #F8FAFC; word-break: break-word; }
-    .lv-ph { color: rgba(186, 210, 222, 0.55); font-size: 0.94rem; font-weight: 600; }
-    .lv-tail { color: #22D3EE; text-shadow: 0 0 10px rgba(34, 211, 238, 0.45); }
-    .lv-cur {
-      display: inline-block; width: 2.5px; height: 1.1em; background: #22D3EE;
-      vertical-align: middle; margin-right: 3px; border-radius: 2px;
-      animation: blinkCur 0.85s steps(2) infinite;
-    }
-    @keyframes blinkCur { 0% { opacity: 1; } 50% { opacity: 0; } }
+    .cmic.ar { background: var(--accent); color: var(--accent-ink); }
+    .cmic.fa { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .cmic.listening { background: var(--danger); color: #fff; }
 
-    .lv-pause {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 1.5px solid rgba(255,255,255,0.16);
-      background: #0B1014; color: #E6FAFF;
-      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    /* ======== SCREEN 3: COLLOQUIAL LEARNING SCHOOL (DROPS + DUOLINGO STYLE, 100% OFFLINE) ======== */
+    .learn-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
     }
-    .lv-pause.paused { border-color: #22D3EE; color: #22D3EE; }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .stat-pill.accent { background: var(--accent-soft); color: var(--accent); }
 
-    .lv-bar {
-      background: #0B1014; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 26px; padding: 7px 14px 7px 7px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px 4px;
+      overflow-x: auto;
+      flex-shrink: 0;
     }
-    .lv-timer { display: flex; align-items: center; gap: 8px; color: #fff; font-family: monospace; font-size: 0.95rem; font-weight: 800; min-width: 92px; }
-    .lv-rdot { width: 9px; height: 9px; border-radius: 50%; background: #EF4444; box-shadow: 0 0 10px #EF4444; animation: blinkCur 1s infinite; }
-    .lv-rdot.paused { background: #22D3EE; box-shadow: 0 0 8px #22D3EE; animation: none; }
-    .lv-eq { display: flex; align-items: center; gap: 3px; height: 22px; }
-    .lv-eq span { width: 3px; height: 5px; border-radius: 3px; background: #22D3EE; transition: height 0.12s ease; }
-    .lv-cancel {
-      width: 40px; height: 40px; border-radius: 50%; border: none;
-      background: rgba(255,255,255,0.08); color: #94A3B8;
-      display: grid; place-items: center; cursor: pointer;
+    .sub-tab {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .lv-send {
-      width: 50px; height: 50px; border-radius: 50%; border: none;
-      background: linear-gradient(135deg, #22D3EE, #00B8D4); color: #000;
-      display: grid; place-items: center; cursor: pointer;
-      box-shadow: 0 0 22px rgba(34, 211, 238, 0.48); flex-shrink: 0;
+    .sub-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
     }
+
+    /* Single-Focus Tactile Card (Drops/Duolingo inspired) */
+    .focus-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-bottom-width: 5px;
+      border-radius: var(--r-outer);
+      padding: 20px 16px;
+      margin-bottom: 12px;
+    }
+    .pat-template {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.6;
+      color: var(--text);
+      text-align: center;
+      margin: 12px 0 8px;
+    }
+    .pat-slot {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: var(--r-in);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1.5px solid var(--accent-border);
+    }
+    .pat-meaning {
+      text-align: center;
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--text-2);
+      margin-bottom: 4px;
+    }
+    .pat-pron {
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .slot-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .slot-chip {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--r-mid);
+      border: 1.5px solid var(--border);
+      border-bottom-width: 3px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .slot-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Quick 30s Drill / Quiz Options */
+    .quiz-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .quiz-opt {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: var(--r-mid);
+      border: 1.5px solid var(--border);
+      border-bottom-width: 3px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      text-align: right;
+      cursor: pointer;
+    }
+    .quiz-opt.ok { background: var(--accent-soft); border-color: var(--success); color: var(--success); }
+    .quiz-opt.bad { border-color: var(--danger); color: var(--danger); }
+
+    .srs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .srs-btn {
+      min-height: 48px;
+      border-radius: var(--r-mid);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .srs-btn.again { border-color: var(--danger); color: var(--danger); }
+    .srs-btn.easy { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+    /* List Cards (Phrases, Slang, Dialogues, Saved) */
+    .search-inp {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: var(--r-mid);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .search-inp::placeholder { color: var(--muted); opacity: 1; }
+
+    .cat-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+    .cat-btn {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cat-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-mid);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lc-main { flex: 1; min-width: 0; }
+    .lc-ar { font-size: 0.86rem; font-weight: 700; color: var(--text-2); margin-bottom: 3px; }
+    .lc-fa { font-size: 1.08rem; font-weight: 800; color: var(--text); }
+    .lc-pr { font-size: 0.82rem; font-weight: 700; color: var(--accent); margin-top: 3px; }
+    .lc-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .lc-acts { display: flex; gap: 4px; flex-shrink: 0; }
+    .rnd-btn {
+      width: 44px; height: 44px;
+      border-radius: var(--r-in);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .rnd-btn.accent { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+
+    .dlg-turn {
+      padding: 12px 14px;
+      border-radius: var(--r-mid);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .dlg-turn.you { border-right: 4px solid var(--accent); }
+    .dlg-turn.local { border-left: 4px solid var(--muted); }
 
     .empty-box {
-      text-align: center; padding: 34px 18px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 20px;
-      color: var(--muted); font-size: 0.85rem; line-height: 1.65;
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
     }
+
+    /* ======== OVERLAYS: FULLSCREEN SHOW, LIVE VOICE, SETTINGS SHEET ======== */
+    .show-overlay {
+      position: fixed; inset: 0;
+      background: #000000;
+      color: #FFFFFF;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+    .show-top { display: flex; justify-content: space-between; align-items: center; }
+    .show-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: transform 0.28s; }
+    .show-body.rotated { transform: rotate(90deg); }
+    .show-main { font-size: 2.5rem; font-weight: 900; line-height: 1.5; color: #FFFFFF; }
+    .show-pron { font-size: 1.15rem; font-weight: 700; color: #22D3EE; margin-top: 14px; }
+    .show-foot { display: flex; justify-content: center; gap: 12px; }
+    .show-spk {
+      min-width: 68px; height: 56px;
+      padding: 0 20px;
+      border-radius: var(--r-pill);
+      border: none;
+      background: #22D3EE;
+      color: #000000;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .live-voice-wrap {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+    }
+    .lv-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-outer);
+      padding: 18px;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .lv-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .lv-pill { font-size: 0.78rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: var(--r-pill); }
+    .lv-scroll { min-height: 92px; max-height: 200px; overflow-y: auto; margin-bottom: 14px; font-size: 1.12rem; font-weight: 700; line-height: 1.6; }
+    .lv-ph { color: var(--muted); }
+    .lv-tail { color: var(--accent); }
+    .lv-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lv-eq { display: flex; align-items: center; gap: 4px; height: 26px; }
+    .lv-eq span { width: 4px; height: 6px; border-radius: 4px; background: var(--accent); transition: height 0.12s; }
+    .lv-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); display: inline-block; margin-left: 6px; }
+    .lv-dot.paused { background: var(--warn); }
+
+    .sheet-wrap { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; }
+    .sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.55); }
+    .sheet-card {
+      position: relative;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 14px 16px 24px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: var(--surface-3); margin: 0 auto 12px; }
+    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .sheet-title { font-size: 1rem; font-weight: 800; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--r-mid);
+      background: var(--surface-2);
+      margin-bottom: 10px;
+      font-size: 0.9rem; font-weight: 800;
+    }
+    .prov-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-mid);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--surface);
+    }
+    .prov-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .prov-name { font-size: 0.88rem; font-weight: 800; }
+    .key-cnt { font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); }
+    .prov-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+    .fld-inp {
+      width: 100%; padding: 10px 12px;
+      border-radius: var(--r-in);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: monospace;
+      font-size: 0.84rem;
+    }
+    .get-key-btn {
+      min-height: 36px; padding: 0 12px; margin-bottom: 8px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    }
+    .save-btn {
+      width: 100%; min-height: 50px;
+      border-radius: var(--r-mid); border: none;
+      background: var(--accent); color: var(--accent-ink);
+      font-family: inherit; font-size: 0.96rem; font-weight: 800; cursor: pointer;
+      margin-top: 6px;
+    }
+
     .toast {
-      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
-      background: #0B1014; color: #F2F9FC; border: 1px solid rgba(34, 211, 238, 0.3);
-      padding: 9px 18px; border-radius: 999px; font-size: 0.79rem; font-weight: 800;
-      z-index: 100; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: var(--r-pill);
+      font-size: 0.86rem;
+      font-weight: 800;
+      z-index: 100;
+      box-shadow: var(--elev-float);
+      max-width: 90%;
+      text-align: center;
     }
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 <div class="app">
-  <!-- Ultra-Clean Minimalist Header -->
+  <!-- QUIET TOP BAR (2 CONTROLS ONLY) -->
   <header class="topbar">
-    <div class="brand" id="brandTap" style="cursor:pointer;">
-      <div class="brand-svg">
-        <!-- Custom Interlocking Turquoise Voice-Bridge Mark -->
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <path d="M5 14.5C5 10.5 8 7.5 11.5 9.5C15 11.5 14 16 17.5 14.5C19.5 13.7 20 11 19 9" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M19 9.5C19 13.5 16 16.5 12.5 14.5C9 12.5 10 8 6.5 9.5C4.5 10.3 4 13 5 15" stroke="#00B8D4" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
-        </svg>
-      </div>
-      <span class="brand-name"><span id="aiDot" class="ai-dot"></span>ترجمان</span>
-    </div>
-
+    <button class="brand" id="brandTap" type="button" aria-label="ترجمان فارسی — فتح الإعدادات">
+      <span class="brand-mark">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 14.5C5 10.5 8 7.5 11.5 9.5C15 11.5 14 16 17.5 14.5C19.5 13.7 20 11 19 9"/><path d="M19 9.5C19 13.5 16 16.5 12.5 14.5C9 12.5 10 8 6.5 9.5C4.5 10.3 4 13 5 15" opacity="0.65"/></svg>
+      </span>
+      <span class="brand-name"><span id="aiDot" class="ai-dot"></span>ترجمان فارسی</span>
+    </button>
     <div class="top-acts">
-      <!-- Floating Bubble Icon Toggle -->
       <button id="hdrFloatBtn" class="t-btn" type="button" aria-label="الزر العائم">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="12" y="12" width="6" height="6" rx="2"/></svg>
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="12" y="12" width="6" height="6" rx="2"/></svg>
       </button>
-      <!-- Uiverse Animated Theme Switch -->
-      <button id="themeBtn" class="uiv-switch" type="button" aria-label="الوضع الليلي">
-        <span class="uiv-thumb">
-          <svg class="ic" style="width:13px;height:13px;" id="themeIco" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg>
-        </span>
-      </button>
-      <!-- Settings Vault Icon -->
-      <button id="settingsBtn" class="t-btn" type="button" aria-label="الإعدادات">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <button id="settingsBtn" class="t-btn" type="button" aria-label="الإعدادات والمظهر">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
   </header>
 
-  <main class="main-scroll">
-    <!-- ========== SCREEN 1: ICON-FIRST TRANSLATE HUB ========== -->
+  <main class="main-viewport">
+    <!-- ========== SCREEN 1: TRANSLATE HUB ========== -->
     <section id="scr-translate" class="screen active">
-      <div class="lang-rail">
-        <div id="srcLbl" class="lang-pill">العربية</div>
-        <button id="swapBtn" class="swap-orb" type="button" aria-label="تبديل">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
-        </button>
-        <div id="tgtLbl" class="lang-pill tgt">الفارسية العامية</div>
-      </div>
+      <div class="scroll-area" id="translateScroll">
+        <!-- Clean Input Canvas -->
+        <div class="composer">
+          <div class="comp-head">
+            <span id="compLangHint" class="comp-lang-hint">اكتب بالعربية أو الفارسية...</span>
+            <button id="fixPillBtn" class="fix-pill-btn hidden" type="button"><span id="fixPillTxt">تصحيح</span></button>
+            <div class="comp-tools">
+              <button id="pasteBtn" class="icon-tap" type="button" aria-label="لصق من الحافظة">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button id="clrBtn" class="icon-tap danger hidden" type="button" aria-label="مسح النص">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+          <textarea id="srcInput" rows="3" placeholder="اكتب جملة أو اضغط تحدّث بالأسفل..." spellcheck="false"></textarea>
+          <div id="fixDrawer" class="fix-drawer hidden"></div>
+        </div>
 
-      <div id="toneRow" class="tone-seg"></div>
+        <!-- Inline Media Preview -->
+        <div id="mediaPreviewBox" class="media-preview hidden">
+          <img id="mediaPreviewImg" alt="معاينة الصورة المحددة للترجمة" />
+          <button id="closePreviewBtn" class="media-preview-x" type="button" aria-label="إغلاق المعاينة">✕</button>
+        </div>
 
-      <!-- Editorial Zero-Shift Input Composer -->
-      <div class="composer">
-        <div class="comp-top">
-          <button id="fixPillBtn" class="fix-pill-btn hidden" type="button">✨ <span id="fixPillTxt">تصحيح</span> ▾</button>
-          <div class="comp-tools-top" style="margin-right:auto;">
-            <button id="pasteBtn" class="sm-ico" type="button" aria-label="لصق">
+        <!-- Shimmer Loading -->
+        <div id="shimmerBox" class="shimmer-card hidden" aria-live="polite">
+          <div class="sh-bar w1"></div>
+          <div class="sh-bar w2"></div>
+          <div class="sh-bar w3"></div>
+        </div>
+
+        <!-- Flagship Result Card -->
+        <div id="resCard" class="result-card hidden">
+          <div class="res-hdr">
+            <span id="resBadge" class="res-chip">فارسي عامي</span>
+            <span id="resEngine" class="res-eng"></span>
+          </div>
+          <div id="extractedBox" class="res-ex hidden"></div>
+          <div id="resText" class="res-txt"></div>
+
+          <div id="pronBox" class="res-row hidden">
+            <div class="res-lbl">النطق بالعربية</div>
+            <div id="pronAr" class="pron-ar"></div>
+            <div id="pronLat" class="pron-lat" dir="ltr"></div>
+          </div>
+
+          <div id="diffBox" class="res-row hidden">
+            <div class="res-lbl">مقارنة بصرية (رسمي ⇄ عامي)</div>
+            <div id="diffChips" class="diff-wrap"></div>
+          </div>
+
+          <div id="cleanBox" class="res-row hidden">
+            <div class="res-lbl">النص الفارسي السليم</div>
+            <div id="cleanVal" class="alt-val"></div>
+          </div>
+
+          <div id="altBox" class="res-row hidden">
+            <div id="altLbl" class="res-lbl">المقابل الرسمي</div>
+            <div class="alt-flex">
+              <div id="altVal" class="alt-val"></div>
+              <button id="altSpkBtn" class="rnd-btn" type="button" aria-label="استماع للمقابل">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="res-actions">
+            <button id="actSpk" class="act-btn primary" type="button" aria-label="استماع">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button id="actSlow" class="act-btn" type="button" aria-label="استماع بطيء 0.75">0.75x</button>
+            <button id="actShow" class="act-btn" type="button" aria-label="عرض كبير بملء الشاشة">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+            <button id="actCopy" class="act-btn" type="button" aria-label="نسخ">
               <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button id="clrBtn" class="sm-ico danger hidden" type="button" aria-label="مسح">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <button id="actShare" class="act-btn" type="button" aria-label="مشاركة">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+            <button id="actFav" class="act-btn" type="button" aria-label="حفظ بالمفضلة">
+              <svg class="ic ic-sm" id="favStarSvg" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             </button>
           </div>
         </div>
 
-        <textarea id="srcInput" rows="3" placeholder="اكتب أو تحدّث..." spellcheck="false"></textarea>
-        <div id="fixDrawer" class="fix-drawer hidden"></div>
+        <!-- Grammar-Free Interactive Coach -->
+        <div id="coachCard" class="coach hidden"></div>
 
-        <!-- Fixed-Height Icon-Only Action Dock with Sleek + Glass Popover -->
-        <div class="comp-bar">
-          <div class="attach-wrap">
-            <button id="plusBtn" class="plus-orb" type="button" aria-label="إرفاق صورة أو صوت أو ملف">
-              <svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <!-- Smart Empty State (Daily Street Idiom + Quick Shortcuts) -->
+        <div id="smartEmpty" class="smart-empty">
+          <div class="daily-card" id="dailyIdiomCard"></div>
+          <div class="quick-row" id="quickRow"></div>
+        </div>
+      </div>
+
+      <!-- Keyboard-Visible Quick Bar (via visualViewport) -->
+      <div class="kbd-bar" id="kbdBar">
+        <button id="kbdSwapBtn" class="pill-btn" type="button">عربي ⇄ فارسي</button>
+        <button id="kbdSendBtn" class="hero-send" type="button">ترجم الآن</button>
+      </div>
+
+      <!-- BOTTOM THUMB ACTION STAGE (LANGUAGE+TONE + CAMERA + HERO MIC + ATTACH) -->
+      <div class="thumb-stage" id="thumbStage">
+        <div class="lang-rail">
+          <button id="srcLbl" class="lang-btn" type="button" aria-label="لغة المصدر">العربية</button>
+          <button id="swapBtn" class="swap-orb" type="button" aria-label="تبديل اتجاه اللغة">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+          <button id="tgtLbl" class="lang-btn tgt" type="button" aria-label="لغة الهدف وتبديل الأسلوب">فارسي · عامي ▾</button>
+        </div>
+
+        <div class="action-row">
+          <!-- Direct 1-Tap Full-Res Camera -->
+          <button id="camDirectBtn" class="side-action" type="button" aria-label="تصوير لافتة بالكاميرا">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>كاميرا</span>
+          </button>
+
+          <!-- Single Visual Hero: Mic (+ Send when typing) -->
+          <div class="hero-cluster">
+            <button id="heroMicBtn" class="hero-mic" type="button" aria-label="تحدّث بالصوت">
+              <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </button>
+            <button id="goBtn" class="hero-send hidden" type="button" aria-label="ترجمة النص">
+              <span>ترجم</span>
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
 
+          <!-- Secondary Attachments Popover (+) -->
+          <div class="attach-wrap">
+            <button id="plusBtn" class="side-action" type="button" aria-label="إرفاق معرض أو صوت أو ملف">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>ملف</span>
+            </button>
             <div id="attachPop" class="attach-pop hidden">
-              <button id="pickCamBtn" class="att-item" type="button">
-                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-                <span>كاميرا<span class="att-sub">تصوير لافتة أو منيو</span></span>
-              </button>
               <button id="pickGalBtn" class="att-item" type="button">
-                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
-                <span>صورة من المعرض<span class="att-sub">سكرين شوت أو صورة محفوظة</span></span>
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span><span class="att-title">صورة من المعرض</span><span class="att-sub">سكرين شوت أو لافتة محفوظة</span></span>
               </button>
               <button id="pickAudioBtn" class="att-item" type="button">
-                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
-                <span>تسجيل صوتي / بصمة<span class="att-sub">ملف ogg / mp3 / m4a</span></span>
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                <span><span class="att-title">تسجيل صوتي / بصمة</span><span class="att-sub">ملف ogg / mp3 / m4a</span></span>
               </button>
               <button id="pickDocBtn" class="att-item" type="button">
-                <span class="att-ico"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
-                <span>ترجمة ملف كامل<span class="att-sub">PDF / Word / TXT / SRT</span></span>
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span><span class="att-title">ترجمة ملف كامل</span><span class="att-sub">PDF / Word / TXT / SRT</span></span>
+              </button>
+              <button id="voiceModeBtn" class="att-item" type="button">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                <span><span class="att-title" id="vmodeTitle">نمط الصوت: ذكي (AI)</span><span class="att-sub">اضغط للتبديل بين AI والإملاء الحي</span></span>
               </button>
             </div>
           </div>
-
-          <div class="primary-icons">
-            <button id="voiceModeBtn" class="vmode-btn ai" type="button" aria-label="نمط الصوت">AI</button>
-            <button id="heroMicBtn" class="mic-orb" type="button" aria-label="تحدّث">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-            </button>
-            <button id="goBtn" class="go-orb" type="button" aria-label="ترجمة">
-              <svg class="ic" id="goIco" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span id="goLoader" class="uiv-dots hidden"><i></i><i></i><i></i></span>
-            </button>
-          </div>
-        </div>
-        <div class="composer-beam"></div>
-      </div>
-
-      <!-- Inline Media Preview -->
-      <div id="mediaPreviewBox" class="media-preview hidden">
-        <img id="mediaPreviewImg" alt="" />
-        <button id="closePreviewBtn" class="media-preview-x" type="button">✕</button>
-      </div>
-
-      <!-- Shimmer Loading Card -->
-      <div id="shimmerBox" class="shimmer-card hidden">
-        <div class="sh-bar w1"></div>
-        <div class="sh-bar w2"></div>
-        <div class="sh-bar w3"></div>
-      </div>
-
-      <!-- Flagship Result Card -->
-      <div id="resCard" class="result-card hidden">
-        <div class="res-hdr">
-          <span id="resBadge" class="res-chip">فارسی محاوره‌ای</span>
-          <span id="resEngine" class="res-eng"></span>
-        </div>
-
-        <div id="extractedBox" class="res-ex hidden"></div>
-        <div id="resText" class="res-txt"></div>
-
-        <div id="pronBox" class="res-row hidden">
-          <div class="res-lbl">النطق</div>
-          <div id="pronAr" class="pron-ar"></div>
-          <div id="pronLat" class="pron-lat" dir="ltr"></div>
-        </div>
-
-        <div id="cleanBox" class="res-row hidden">
-          <div class="res-lbl">النص السليم</div>
-          <div id="cleanVal" class="alt-val"></div>
-        </div>
-
-        <div id="altBox" class="res-row hidden">
-          <div id="altLbl" class="res-lbl">المقابل الرسمي</div>
-          <div class="alt-flex">
-            <div id="altVal" class="alt-val"></div>
-            <button id="altSpkBtn" class="rnd-spk" type="button" aria-label="استماع">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- 5 Pure Fixed-Height Icon Buttons -->
-        <div class="res-icons">
-          <button id="actSpk" class="ri-btn accent" type="button" aria-label="استماع">
-            <svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          </button>
-          <button id="actCopy" class="ri-btn" type="button" aria-label="نسخ">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          </button>
-          <button id="actShow" class="ri-btn" type="button" aria-label="عرض كبير">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-          </button>
-          <button id="actShare" class="ri-btn" type="button" aria-label="مشاركة">
-            <svg class="ic" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          </button>
-          <button id="actFav" class="ri-btn" type="button" aria-label="حفظ">
-            <svg class="ic" id="favStarSvg" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          </button>
         </div>
       </div>
-
-      <!-- Interactive Persian Learning Coach -->
-      <div id="coachCard" class="coach hidden"></div>
     </section>
 
-    <!-- ========== SCREEN 2: FACE-TO-FACE INTERPRETER ========== -->
+    <!-- ========== SCREEN 2: FACE-TO-FACE CONVERSATION ========== -->
     <section id="scr-conv" class="screen">
-      <div class="conv-bar-top">
-        <button id="flipOtherBtn" class="conv-ico-pill" type="button">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          180°
-        </button>
-        <button id="clrConvBtn" class="conv-ico-pill" type="button" aria-label="مسح">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        </button>
+      <div class="conv-top">
+        <button id="flipOtherBtn" class="pill-btn" type="button">تدوير للطرف الآخر 180°</button>
+        <button id="clrConvBtn" class="pill-btn" type="button">مسح المحادثة</button>
       </div>
       <div id="convLiveBar" class="conv-live hidden"></div>
-      <div id="convStream" class="conv-stream"></div>
+      <div class="scroll-area" id="convStream"></div>
+      <div class="conv-dock">
+        <button id="convArBtn" class="cmic ar" type="button">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span>تحدّث عربي</span>
+        </button>
+        <button id="convFaBtn" class="cmic fa" type="button">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span>صحبت فارسی</span>
+        </button>
+      </div>
     </section>
 
-    <!-- ========== SCREEN 3: PERSIAN LEARNING HUB ========== -->
+    <!-- ========== SCREEN 3: COLLOQUIAL LEARNING SCHOOL (100% OFFLINE) ========== -->
     <section id="scr-learn" class="screen">
-      <div class="seg-ctrl">
-        <button id="tabDeck" class="seg-tab active" type="button">بطاقاتي (<span id="deckCnt">0</span>)</button>
-        <button id="tabPhrases" class="seg-tab" type="button">عبارات أوفلاين</button>
+      <div class="learn-stats">
+        <span class="stat-pill accent" id="statStreak">الاستمرار: 0 يوم</span>
+        <span class="stat-pill" id="statReviewed">تدريب: 0</span>
+        <span class="stat-pill" id="statMastered">أتقنت: 0</span>
       </div>
-
-      <div id="learnDeckView">
-        <div class="fc-stage">
-          <div id="fcCard" class="fc-card">
-            <div class="fc-face fc-front">
-              <div class="fc-meta"><span id="fcCounter">1 / 1</span><span>قلب</span></div>
-              <div id="fcWord" class="fc-word">دمت گرم</div>
-              <div id="fcFormal" class="fc-sub"></div>
-            </div>
-            <div class="fc-face fc-back">
-              <div class="fc-meta"><span style="color:var(--accent);">المعنى</span><span id="fcDelBtn" style="color:var(--danger);cursor:pointer;">✕</span></div>
-              <div id="fcAr" class="fc-word" style="font-size:1.5rem;color:var(--accent);">عاشت إيدك</div>
-              <div id="fcPron" class="fc-sub"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="fc-ctrls">
-          <button id="fcPrevBtn" class="fc-btn" type="button" aria-label="السابق">
-            <svg class="ic" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <button id="fcSpkBtn" class="fc-btn main" type="button" aria-label="استماع">
-            <svg class="ic ic-lg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          </button>
-          <button id="fcNextBtn" class="fc-btn" type="button" aria-label="التالي">
-            <svg class="ic" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-        </div>
-
-        <div id="deckList"></div>
+      <div class="sub-tabs" role="tablist">
+        <button class="sub-tab active" data-ltab="patterns" type="button">قوالب الجُمل</button>
+        <button class="sub-tab" data-ltab="drill" type="button">تدريب 30ث</button>
+        <button class="sub-tab" data-ltab="slang" type="button">تعابير الشارع</button>
+        <button class="sub-tab" data-ltab="offline" type="button">أوفلاين وحوارات</button>
       </div>
-
-      <div id="learnPhrasesView" class="hidden">
-        <div class="search-bar">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="phraseSearch" type="text" placeholder="بحث..." />
-        </div>
-        <div id="catPills" class="cats-row"></div>
-        <div id="phraseList"></div>
-      </div>
+      <div class="scroll-area" id="learnBody"></div>
     </section>
 
     <!-- ========== SCREEN 4: SAVED & HISTORY ========== -->
     <section id="scr-saved" class="screen">
-      <div class="seg-ctrl">
-        <button id="segFav" class="seg-tab active" type="button">المفضلة (<span id="favCnt">0</span>)</button>
-        <button id="segHist" class="seg-tab" type="button">السجل</button>
+      <div class="sub-tabs">
+        <button id="segFav" class="sub-tab active" type="button">المفضلة (<span id="favCnt">0</span>)</button>
+        <button id="segHist" class="sub-tab" type="button">السجل</button>
+        <button id="segDeck" class="sub-tab" type="button">بطاقاتي (<span id="deckCnt">0</span>)</button>
       </div>
-      <div class="search-bar">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="savedSearch" type="text" placeholder="بحث..." />
-        <button id="clearHistBtn" class="sm-ico danger hidden" type="button" aria-label="مسح السجل">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        </button>
+      <div class="scroll-area">
+        <input id="savedSearch" class="search-inp" type="search" placeholder="ابحث في المفضلة والسجل والبطاقات..." />
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+          <button id="clearHistBtn" class="pill-btn hidden" type="button">مسح السجل</button>
+        </div>
+        <div id="savedList"></div>
       </div>
-      <div id="savedList"></div>
     </section>
   </main>
 
-  <!-- Conversation Dual Mic Dock -->
-  <div id="convDock" class="conv-dock hidden">
-    <button id="convArBtn" class="cmic ar" type="button">
-      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-      <span>عربي</span>
+  <!-- BOTTOM NAVIGATION DOCK (SVG + ARABIC LABELS, ZERO EMOJI) -->
+  <nav class="bottom-dock" aria-label="التنقل الرئيسي">
+    <button class="nav-btn active" data-scr="translate" type="button">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
+      <span>ترجمة</span>
     </button>
-    <button id="convFaBtn" class="cmic fa" type="button">
-      <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-      <span>فارسي</span>
+    <button class="nav-btn" data-scr="conv" type="button">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>محادثة</span>
     </button>
-  </div>
-
-  <!-- Floating Glass Pill Bottom Dock (Pure Icons!) -->
-  <div class="dock-wrap">
-    <nav class="dock">
-      <button class="nav-btn active" data-scr="translate" type="button" aria-label="الترجمة">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
-        <span class="ndot"></span>
-      </button>
-      <button class="nav-btn" data-scr="conv" type="button" aria-label="المحادثة">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span class="ndot"></span>
-      </button>
-      <button class="nav-btn" data-scr="learn" type="button" aria-label="تعلّم">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        <span class="ndot"></span>
-      </button>
-      <button class="nav-btn" data-scr="saved" type="button" aria-label="السجل">
-        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span class="ndot"></span>
-      </button>
-    </nav>
-  </div>
-
-  <!-- Fullscreen Show Card -->
-  <div id="showOverlay" class="show-overlay hidden">
-    <div class="show-top">
-      <button id="rotShowBtn" class="t-btn" type="button" style="background:#111;color:#22D3EE;border-color:rgba(34,211,238,0.35);">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      </button>
-      <button id="closeShowBtn" class="t-btn" type="button" style="background:#111;color:#fff;border-color:rgba(255,255,255,0.2);">✕</button>
-    </div>
-    <div id="showBody" class="show-body">
-      <div id="showMain" class="show-main"></div>
-      <div id="showPron" class="show-pron"></div>
-    </div>
-    <div>
-      <button id="showSpeakBtn" class="show-spk" type="button" aria-label="استماع">
-        <svg class="ic ic-lg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Redesigned Public-Ready Settings & API Guide Sheet -->
-  <div id="settingsSheet" class="sheet-wrap hidden">
-    <div class="sheet-bg" id="sheetBg"></div>
-    <div class="sheet-card">
-      <div class="sheet-handle"></div>
-      <div class="sheet-hdr">
-        <span class="sheet-title">إعدادات الذكاء الاصطناعي والمفاتيح</span>
-        <button id="closeSheetBtn" class="t-btn" type="button" style="width:32px;height:32px;">✕</button>
-      </div>
-
-      <div class="vault-tip">
-        <strong>كيف أفعّل الذكاء الاصطناعي مجاناً بدقيقة واحدة؟</strong><br/>
-        اضغط <strong>«احصل على المفتاح ↗»</strong> لأي خدمة أدناه، انسخ المفتاح والصقه هنا. يمكنك وضع <strong>أكثر من مفتاح (مفتاح بكل سطر)</strong> لمضاعفة الحد المجاني تلقائياً!
-      </div>
-
-      <!-- 1. Deepgram Nova-3 -->
-      <div class="prov-card">
-        <div class="prov-top">
-          <span class="prov-name">Deepgram Nova-3 <span class="prov-badge">الأدق للصوت · $200 مجاناً</span></span>
-          <span id="cntDg" class="key-cnt">0</span>
-        </div>
-        <div class="prov-desc">الأفضل للاستماع العربي العراقي والفارسي بدون أخطاء. سجّل بحساب Google ← API Keys ← Create Key.</div>
-        <div class="prov-act-row">
-          <button class="get-key-btn" data-url="https://console.deepgram.com/signup" type="button">احصل على المفتاح ↗</button>
-        </div>
-        <textarea id="inpDgKey" rows="2" class="fld-inp" placeholder="الصق مفتاح Deepgram هنا (مفتاح بكل سطر)" dir="ltr"></textarea>
-      </div>
-
-      <!-- 2. Groq -->
-      <div class="prov-card">
-        <div class="prov-top">
-          <span class="prov-name">Groq AI <span class="prov-badge">مجاني وفائق السرعة</span></span>
-          <span id="cntGroq" class="key-cnt">0</span>
-        </div>
-        <div class="prov-desc">يشغّل ترجمة 120B الذكية وWhisper v3 بأقل من ثانية. سجّل بحساب Google ← API Keys ← Create API Key.</div>
-        <div class="prov-act-row">
-          <button class="get-key-btn" data-url="https://console.groq.com/keys" type="button">احصل على المفتاح ↗</button>
-        </div>
-        <textarea id="inpGroqKey" rows="2" class="fld-inp" placeholder="gsk_... (مفتاح بكل سطر)" dir="ltr"></textarea>
-      </div>
-
-      <!-- 3. Google Gemini -->
-      <div class="prov-card">
-        <div class="prov-top">
-          <span class="prov-name">Google Gemini <span class="prov-badge">مجاني · صور + PDF + نطق</span></span>
-          <span id="cntGem" class="key-cnt">0</span>
-        </div>
-        <div class="prov-desc">ضروري لترجمة الصور وملفات PDF والنطق الفارسي الطبيعي. افتح الرابط ← Get API key ← Create API key.</div>
-        <div class="prov-act-row">
-          <button class="get-key-btn" data-url="https://aistudio.google.com/apikey" type="button">احصل على المفتاح ↗</button>
-        </div>
-        <textarea id="inpGemKey" rows="2" class="fld-inp" placeholder="AIzaSy... (مفتاح بكل سطر)" dir="ltr"></textarea>
-      </div>
-
-      <!-- 4. OpenRouter -->
-      <div class="prov-card">
-        <div class="prov-top">
-          <span class="prov-name">OpenRouter <span class="prov-badge">نماذج مجانية للصور والنصوص</span></span>
-          <span id="cntOr" class="key-cnt">0</span>
-        </div>
-        <div class="prov-desc">يعطيك Gemma 4 للصور وQwen 235B / DeepSeek R1 مجاناً. سجّل ← Keys ← Create Key.</div>
-        <div class="prov-act-row">
-          <button class="get-key-btn" data-url="https://openrouter.ai/keys" type="button">احصل على المفتاح ↗</button>
-        </div>
-        <textarea id="inpOrKey" rows="2" class="fld-inp" placeholder="sk-or-... (مفتاح بكل سطر)" dir="ltr"></textarea>
-      </div>
-
-      <!-- 5. Cerebras -->
-      <div class="prov-card">
-        <div class="prov-top">
-          <span class="prov-name">Cerebras <span class="prov-badge">مليون توكن مجاني/يوم</span></span>
-          <span id="cntCer" class="key-cnt">0</span>
-        </div>
-        <div class="prov-desc">سقف مجاني ضخم لترجمة النصوص والملفات بسرعة فائقة. سجّل ← API Keys ← Generate.</div>
-        <div class="prov-act-row">
-          <button class="get-key-btn" data-url="https://cloud.cerebras.ai/" type="button">احصل على المفتاح ↗</button>
-        </div>
-        <textarea id="inpCerKey" rows="2" class="fld-inp" placeholder="csk-... (مفتاح بكل سطر)" dir="ltr"></textarea>
-      </div>
-
-      <details class="adv-det">
-        <summary>إعدادات متقدمة (سيرفر خاص اختياري)</summary>
-        <input id="inpSrvUrl" type="url" class="fld-inp" style="margin-top:8px;" placeholder="https://your-server.com" dir="ltr" />
-      </details>
-
-      <button id="saveCfgBtn" class="save-btn" type="button">حفظ المفاتيح ✓</button>
-    </div>
-  </div>
-
-  <!-- Telegram-Turquoise Glowing Live Voice Overlay -->
-  <div id="liveVoiceWrap" class="lv-wrap hidden">
-    <div class="lv-inner">
-      <div class="lv-top-row">
-        <span id="lvLangPill" class="lv-pill">العربية</span>
-        <span id="lvEngPill" class="lv-pill" style="color:#22D3EE;">استماع فائق النقاء</span>
-      </div>
-
-      <div class="lv-box-row">
-        <div class="lv-box" id="lvScrollBox">
-          <div id="lvLiveText" class="lv-text">
-            <span class="lv-ph">تحدّث الآن...</span><span class="lv-cur"></span>
-          </div>
-        </div>
-        <button id="lvPauseBtn" class="lv-pause" type="button" aria-label="إيقاف مؤقت">
-          <svg class="ic" id="lvPauseIco" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-        </button>
-      </div>
-
-      <div class="lv-bar">
-        <div class="lv-timer">
-          <span id="lvRedDot" class="lv-rdot"></span>
-          <span id="lvTimer">0:00,0</span>
-        </div>
-        <div class="lv-eq" id="lvEq"><span></span><span></span><span></span><span></span><span></span></div>
-        <button id="lvCancelBtn" class="lv-cancel" type="button" aria-label="إلغاء">
-          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <button id="lvSendBtn" class="lv-send" type="button" aria-label="ترجمة">
-          <svg class="ic ic-lg" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
+    <button class="nav-btn" data-scr="learn" type="button">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      <span>تعلّم</span>
+    </button>
+    <button class="nav-btn" data-scr="saved" type="button">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>السجل</span>
+    </button>
+  </nav>
 </div>
 
+<!-- FULLSCREEN SHOW-TO-LOCAL OVERLAY -->
+<div id="showOverlay" class="show-overlay hidden" role="dialog" aria-label="عرض الترجمة بخط كبير">
+  <div class="show-top">
+    <button id="rotShowBtn" class="t-btn" type="button" style="color:#22D3EE;border-color:rgba(34,211,238,0.35);" aria-label="تدوير الشاشة">
+      <svg class="ic" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button id="closeShowBtn" class="t-btn" type="button" style="color:#fff;border-color:rgba(255,255,255,0.25);" aria-label="إغلاق">✕</button>
+  </div>
+  <div id="showBody" class="show-body">
+    <div id="showMain" class="show-main"></div>
+    <div id="showPron" class="show-pron"></div>
+  </div>
+  <div class="show-foot">
+    <button id="showSpeakBtn" class="show-spk" type="button">استماع</button>
+    <button id="showSlowBtn" class="show-spk" type="button" style="background:#1A2730;color:#fff;">بطيء 0.75x</button>
+  </div>
+</div>
+
+<!-- LIVE VOICE RECORDING OVERLAY -->
+<div id="liveVoiceWrap" class="live-voice-wrap hidden">
+  <div class="lv-card">
+    <div class="lv-top">
+      <span id="lvLangPill" class="lv-pill">العربية</span>
+      <span id="lvEngPill" class="res-eng"></span>
+    </div>
+    <div id="lvScrollBox" class="lv-scroll">
+      <div id="lvLiveText"><span class="lv-ph">تحدّث الآن...</span></div>
+    </div>
+    <div class="lv-foot">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="lvRedDot" class="lv-dot"></span>
+        <strong id="lvTimer">0:00,0</strong>
+        <div id="lvEq" class="lv-eq"><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="lvCancelBtn" class="pill-btn" type="button">إلغاء</button>
+        <button id="lvPauseBtn" class="pill-btn" type="button">إيقاف مؤقت</button>
+        <button id="lvSendBtn" class="hero-send" type="button">ترجم</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS & APPEARANCE SHEET -->
+<div id="settingsSheet" class="sheet-wrap hidden" role="dialog" aria-label="الإعدادات">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-card">
+    <div class="sheet-handle"></div>
+    <div class="sheet-hdr">
+      <span class="sheet-title">الإعدادات والمظهر ومفاتيح الذكاء</span>
+      <button id="closeSheetBtn" class="t-btn" type="button" aria-label="إغلاق">✕</button>
+    </div>
+
+    <div class="setting-row">
+      <span>المظهر الداكن (الوضع الليلي)</span>
+      <button id="themeBtn" class="pill-btn" type="button">تبديل المظهر</button>
+    </div>
+
+    <div class="setting-row">
+      <span>الذاكرة المحلية أوفلاين</span>
+      <button id="clearCacheBtn" class="pill-btn" type="button">مسح الكاش (<span id="cacheCnt">0</span>)</button>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">Deepgram Nova-3 (الأدق للصوت)</span><span id="cntDg" class="key-cnt">0</span></div>
+      <div class="prov-desc">الأفضل للاستماع العربي العراقي والفارسي. يمكنك وضع أكثر من مفتاح (سطر لكل مفتاح).</div>
+      <button class="get-key-btn" data-url="https://console.deepgram.com/signup" type="button">احصل على المفتاح ↗</button>
+      <textarea id="inpDgKey" rows="2" class="fld-inp" placeholder="الصق مفتاح Deepgram هنا" dir="ltr"></textarea>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">Groq AI (الأسرع للترجمة والصوت)</span><span id="cntGroq" class="key-cnt">0</span></div>
+      <div class="prov-desc">ترجمة فورية فائقة السرعة ومجانية للعامية الإيرانية.</div>
+      <button class="get-key-btn" data-url="https://console.groq.com/keys" type="button">احصل على المفتاح ↗</button>
+      <textarea id="inpGroqKey" rows="2" class="fld-inp" placeholder="gsk_..." dir="ltr"></textarea>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">Google Gemini (الكاميرا وPDF والنطق)</span><span id="cntGem" class="key-cnt">0</span></div>
+      <div class="prov-desc">ضروري لترجمة الصور واللافتات وملفات PDF بخصوصية عالية.</div>
+      <button class="get-key-btn" data-url="https://aistudio.google.com/apikey" type="button">احصل على المفتاح ↗</button>
+      <textarea id="inpGemKey" rows="2" class="fld-inp" placeholder="AIza..." dir="ltr"></textarea>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">Cerebras (احتياطي سريع مجاني)</span><span id="cntCer" class="key-cnt">0</span></div>
+      <button class="get-key-btn" data-url="https://cloud.cerebras.ai/" type="button">احصل على المفتاح ↗</button>
+      <textarea id="inpCerKey" rows="2" class="fld-inp" placeholder="csk-..." dir="ltr"></textarea>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">OpenRouter (احتياطي Vision ونص)</span><span id="cntOr" class="key-cnt">0</span></div>
+      <button class="get-key-btn" data-url="https://openrouter.ai/keys" type="button">احصل على المفتاح ↗</button>
+      <textarea id="inpOrKey" rows="2" class="fld-inp" placeholder="sk-or-..." dir="ltr"></textarea>
+    </div>
+
+    <div class="prov-card">
+      <div class="prov-top"><span class="prov-name">خادم ترجمان خاص (اختياري)</span></div>
+      <input id="inpSrvUrl" class="fld-inp" type="url" placeholder="http://192.168.1.5:8090" dir="ltr" />
+    </div>
+
+    <button id="saveCfgBtn" class="save-btn" type="button">حفظ الإعدادات بأمان (مشفّر)</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="shared/tarjoman-core.js"></script>
+<script src="shared/offline-data.js"></script>
 <script>
+(function () {
+  "use strict";
+  const Core = window.TarjomanCore;
+  const DATA = window.TARJOMAN_OFFLINE || { categories: [], phrases: [], slang: [], patterns: [], dialogues: [] };
   const B = window.AndroidBridge || null;
   const $ = (id) => document.getElementById(id);
+  const esc = Core.escapeHtml;
 
-  const SVG_SPK = `<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
-  const SVG_STAR = `<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-  const SVG_STAR_FILL = `<svg class="ic ic-sm" style="fill:currentColor;" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-  const SVG_FULL = `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
-  const SVG_COPY = `<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
-  const SVG_MOON = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
-  const SVG_SUN = `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>`;
-  const SVG_PAUSE = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
-  const SVG_PLAY = `<polygon points="5 3 19 12 5 21 5 3"/>`;
-
-  const STARTER_DECK = [
-    { fa: "دمت گرم", formal: "سپاسگزارم", ar: "عاشت إيدك / كفو", pron: "دَمِت گَرم" },
-    { fa: "می‌خوام برم", formal: "می‌خواهم بروم", ar: "أريد أروح", pron: "مِيخَام بِرَم" },
-    { fa: "این چنده؟", formal: "قیمت این چقدر است؟", ar: "شكد سعر هذا؟", pron: "إِين چَندِه؟" },
-    { fa: "دستم بنده", formal: "دستم بند است", ar: "إيدي مشغولة هسه", pron: "دَستَم بَندِه" },
-    { fa: "قربونت برم", formal: "قربان تو بروم", ar: "فدوة إلك / يا غالي", pron: "قُربُونِت بِرَم" },
-    { fa: "ردیفش می‌کنم", formal: "مرتبش می‌کنم", ar: "أرتبها وأضبطها إلك", pron: "رَدِيفِش مِيكُنَم" },
-    { fa: "بی‌خیال", formal: "اهمیت نده", ar: "عوفها / مو مشكلة", pron: "بِي خِيَال" },
-    { fa: "خیالت راحت", formal: "نگران نباش", ar: "لا تشيل هم / اطمئن", pron: "خِيَالِت رَاحَت" }
-  ];
-
-  const PHRASES = {
-    "التعارف": [
-      { ar: "شلونك؟ شخبارك؟", fa: "سلام، چطوری؟ چه خبر؟", pr: "سَلام، چِطوري؟ چِه خَبَر؟" },
-      { ar: "الحمد لله زين، شكراً", fa: "خوبم، مرسی! دستت درد نکنه", pr: "خوبَم، مِرسي! دَستِت دَرد نَکُنِه" },
-      { ar: "عاشت إيدك / كفو", fa: "دمت گرم! ایول!", pr: "دَمِت گَرم! اِیوَل!" },
-      { ar: "عفواً، ممكن لحظة؟", fa: "ببخشید، یه لحظه!", pr: "بِبَخشید، یِه لَحظِه!" },
-      { ar: "تشرفت بمعرفتك", fa: "خیلی خوشحال شدم از آشناییتون", pr: "خِیلي خوشحال شُدَم أَز آشناییتون" },
-      { ar: "ما أفهم فارسي زين، احچي على كيفك", fa: "فارسی خوب بلد نیستم، آروم‌تر بگو", pr: "فارسي خوب بَلَد نیستَم، آرومـتَر بِگو" }
-    ],
-    "السوق والأسعار": [
-      { ar: "شكد سعر هذا؟", fa: "ببخشید، این چنده؟", pr: "بِبَخشید، این چَندِه؟" },
-      { ar: "غالي شوية، بيها مجال تخفّض؟", fa: "یه کم گرونه، راه داره کمتر بدی؟", pr: "یِه کَم گِرونِه، راه دارِه کَمتَر بِدي؟" },
-      { ar: "آخر سعر شكد؟", fa: "قیمت آخرش چنده؟", pr: "قِیمَتِ آخَرِش چَندِه؟" },
-      { ar: "أريد واحد من هذا", fa: "یه دونه از این می‌خوام", pr: "یِه دونِه أَز این میـخوام" },
-      { ar: "أكو قياس أكبر / أصغر؟", fa: "سایز بزرگ‌تر / کوچیک‌تر دارین؟", pr: "سایزِ بُزُرگتَر / کوچیکتَر دارین؟" },
-      { ar: "ممكن أدفع بالبطاقة؟", fa: "می‌شه کارت بکشم؟", pr: "میـشِه کارت بِکِشَم؟" }
-    ],
-    "التاكسي والسفر": [
-      { ar: "أريد أروح لهذا العنوان", fa: "می‌خوام برم این آدرس", pr: "میـخوام بِرَم این آدرِس" },
-      { ar: "شكد تاخذ للمطار؟", fa: "تا فرودگاه چقدر می‌گیری؟", pr: "تا فُرودگاه چِقَدر میـگیري؟" },
-      { ar: "وگّف هنا لو سمحت", fa: "بی‌زحمت همین‌جا نگه دار", pr: "بیـزَحمَت هَمینجا نِگَه دار" },
-      { ar: "وين أقرب محطة مترو؟", fa: "نزدیک‌ترین ایستگاه مترو کجاست؟", pr: "نَزدیکـتَرین ایستگاهِ مِترو کُجاست؟" },
-      { ar: "ممكن تشغّل التبريد؟", fa: "می‌شه کولر رو روشن کنی؟", pr: "میـشِه کولِر رو روشَن کُني؟" },
-      { ar: "شكد بعد نوصل؟", fa: "چقدر دیگه می‌رسیم؟", pr: "چِقَدر دیگِه میـرِسیم؟" }
-    ],
-    "المطعم والأكل": [
-      { ar: "الأكل كلش طيب!", fa: "غذا خیلی خوشمزه بود!", pr: "غَذا خِیلي خوشمَزِّه بود!" },
-      { ar: "ممكن الحساب لو سمحت؟", fa: "ببخشید، حسابمون چقدر شد؟", pr: "بِبَخشید، حِسابِمون چِقَدر شُد؟" },
-      { ar: "ما أريد حار / فلفل", fa: "تند نباشه لطفا", pr: "تُند نَباشِه لُطفاً" },
-      { ar: "چاي واحد وماء بارد", fa: "یه چایی و آب خنک بیارین", pr: "یِه چایي و آبِ خُنَک بِیارین" },
-      { ar: "ممكن منيو الطعام؟", fa: "ببخشید، منو رو می‌دین؟", pr: "بِبَخشید، مِـنو رو میـدین؟" }
-    ],
-    "الطوارئ والصحة": [
-      { ar: "أحتاج دكتور بسرعة", fa: "سریع دکتر لازم دارم", pr: "سَریع دُکتُر لازِم دارَم" },
-      { ar: "وين أقرب صيدلية؟", fa: "نزدیک‌ترین داروخونه کجاست؟", pr: "نَزدیکـتَرین داروخانِه کُجاست؟" },
-      { ar: "أريد مسكّن وجع راس", fa: "یه مسکن سردرد می‌خوام", pr: "یِه مُسَکِّنِ سَردَرد میـخوام" },
-      { ar: "تلفوني ضاع", fa: "گوشیم گم شده", pr: "گوشیم گُم شُدِه" },
-      { ar: "ممكن تساعدني؟", fa: "می‌تونی کمکم کنی؟", pr: "میـتوني کُمَکَم کُني؟" }
-    ]
-  };
+  const SVG_SPK = '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const SVG_FULL = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  const SVG_COPY = '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const SVG_STAR = '<svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  const SVG_STAR_FILL = '<svg class="ic ic-sm" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
   function loadJson(k, fb) { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } }
+
+  const cache = Core.createTranslationCache("tf_tr_cache_v1", 250);
+  const srs = Core.createSrsEngine("tf_srs_v1");
 
   const S = {
     screen: "translate",
     dir: "ar_to_fa",
-    pTone: "polite_colloquial",
-    aStyle: "iraqi",
+    pTone: localStorage.getItem("tf_ptone") || "polite_colloquial", // polite_colloquial | formal
+    aStyle: localStorage.getItem("tf_astyle") || "iraqi", // iraqi | msa
     voiceMode: localStorage.getItem("tf_vmode") || "ai",
+    cfg: { geminiKey: "", groqKey: "", deepgramKey: "", cerebrasKey: "", openrouterKey: "", serverUrl: "", dark: false },
+    hist: loadJson("tf_hist", []),
+    favs: loadJson("tf_favs", []),
+    deck: loadJson("tf_deck", []),
+    convItems: [],
     flipOther: false,
-    savedTab: "fav",
-    cat: Object.keys(PHRASES)[0],
-    deckIdx: 0,
     lastRes: null,
     showPayload: null,
-    convItems: [],
-    pendingReqs: {},
-    cfg: { geminiKey: "", groqKey: "", deepgramKey: "", cerebrasKey: "", openrouterKey: "", serverUrl: "", dark: false },
-    favs: loadJson("tf_favs", []),
-    hist: loadJson("tf_hist", []),
-    deck: loadJson("tf_deck", STARTER_DECK)
+    savedTab: "fav",
+    learnTab: "patterns",
+    patIdx: 0,
+    slotIdx: 0,
+    drillMode: "quiz", // quiz | card
+    curDrill: null,
+    drillAnswered: false,
+    cat: (DATA.categories[0] && DATA.categories[0].id) || "greetings",
+    offlineMode: "phrases", // phrases | dialogues
+    dlgIdx: 0,
+    pendingReqs: {}
   };
 
-  function haptic() { try { B && B.haptic(); } catch {} }
-  function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function haptic() { try { B && B.haptic && B.haptic(); } catch {} }
   function toast(msg) {
-    const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-    clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.add("hidden"), 2100);
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.add("hidden"), 2300);
   }
-  function countKeys(str) {
-    if (!str) return 0;
-    return new Set(str.split(/[\r\n,;\s]+/).map(s => s.trim()).filter(s => s.length >= 10)).size;
-  }
-
-  function updateKeyCounters() {
-    [["inpDgKey","cntDg"],["inpGroqKey","cntGroq"],["inpGemKey","cntGem"],["inpCerKey","cntCer"],["inpOrKey","cntOr"]].forEach(([i,c]) => {
-      const n = countKeys($(i).value);
-      $(c).textContent = n ? `✓ ${n}` : "0";
-      $(c).classList.toggle("has", n > 0);
-    });
+  function countKeys(raw) {
+    return String(raw || "").split(/[\r\n,;\s]+/).filter((x) => x.trim().length >= 10).length;
   }
 
-  function updateAiDot() {
-    const tot = countKeys(S.cfg.deepgramKey) + countKeys(S.cfg.groqKey) + countKeys(S.cfg.geminiKey) + countKeys(S.cfg.cerebrasKey) + countKeys(S.cfg.openrouterKey);
-    $("aiDot").classList.toggle("on", tot > 0 || !!S.cfg.serverUrl);
+  function speak(text, lang, rate) {
+    haptic();
+    if (!text) return;
+    const r = typeof rate === "number" ? rate : 1.0;
+    if (B && typeof B.speakWithRate === "function") B.speakWithRate(text, lang || "fa", r);
+    else if (B && typeof B.speak === "function") B.speak(text, lang || "fa");
+    else if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === "ar" ? "ar-IQ" : "fa-IR";
+      u.rate = r;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
   }
 
   function applyTheme(dark) {
     S.cfg.dark = !!dark;
     document.body.classList.toggle("dark", S.cfg.dark);
-    $("themeIco").innerHTML = S.cfg.dark ? SVG_MOON : SVG_SUN;
-    try { B && B.setThemeColors(S.cfg.dark); } catch {}
+    $("themeBtn").textContent = S.cfg.dark ? "الوضع الفاتح" : "الوضع الداكن";
+    try { B && B.setThemeColors && B.setThemeColors(S.cfg.dark); } catch {}
+  }
+
+  function updateAiDot() {
+    const has = countKeys(S.cfg.groqKey) + countKeys(S.cfg.geminiKey) + countKeys(S.cfg.deepgramKey) + countKeys(S.cfg.cerebrasKey) + countKeys(S.cfg.openrouterKey) > 0 || !!(S.cfg.serverUrl || "").trim();
+    $("aiDot").classList.toggle("on", has);
+  }
+
+  function updateKeyCounters() {
+    $("cntDg").textContent = countKeys($("inpDgKey").value);
+    $("cntGroq").textContent = countKeys($("inpGroqKey").value);
+    $("cntGem").textContent = countKeys($("inpGemKey").value);
+    $("cntCer").textContent = countKeys($("inpCerKey").value);
+    $("cntOr").textContent = countKeys($("inpOrKey").value);
+    $("cacheCnt").textContent = cache.size();
   }
 
   function updateVoiceModeUi() {
-    const isAi = S.voiceMode === "ai";
-    $("voiceModeBtn").classList.toggle("ai", isAi);
-    $("voiceModeBtn").textContent = isAi ? "AI" : "حي";
+    $("vmodeTitle").textContent = S.voiceMode === "ai" ? "نمط الصوت: ذكي (AI)" : "نمط الصوت: إملاء حي";
   }
 
-  window.onFloatingStateChanged = (running) => {
-    $("hdrFloatBtn").classList.toggle("on", !!running);
-  };
-
-  function switchScreen(name) {
-    haptic(); S.screen = name;
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    $(`scr-${name}`).classList.add("active");
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.scr === name));
-    $("convDock").classList.toggle("hidden", name !== "conv");
-    if (name === "learn") { renderFlashcard(); renderPhrases(); }
-    if (name === "saved") renderSaved();
-    if (name === "conv") renderConv();
-  }
-
-  function renderTonePills() {
-    const row = $("toneRow");
+  function renderDirectionBar() {
     if (S.dir === "ar_to_fa") {
       $("srcLbl").textContent = "العربية";
-      $("tgtLbl").textContent = "الفارسية العامية";
-      $("srcInput").placeholder = "اكتب أو تحدّث بالعربية...";
-      row.innerHTML = `
-        <button class="tone-opt ${S.pTone === "polite_colloquial" ? "active" : ""}" data-pt="polite_colloquial" type="button">مهذّب</button>
-        <button class="tone-opt ${S.pTone === "casual" ? "active" : ""}" data-pt="casual" type="button">ودود</button>`;
-      row.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { haptic(); S.pTone = b.dataset.pt; renderTonePills(); });
+      $("tgtLbl").textContent = S.pTone === "formal" ? "فارسي · رسمي ▾" : "فارسي · عامي ▾";
+      $("compLangHint").textContent = S.pTone === "formal" ? "عربي ← فارسي رسمي وكتابي" : "عربي ← فارسي عامي طهراني";
+      $("kbdSwapBtn").textContent = S.pTone === "formal" ? "عربي ← فارسي رسمي" : "عربي ← فارسي عامي";
     } else {
       $("srcLbl").textContent = "الفارسية";
-      $("tgtLbl").textContent = "العربية";
-      $("srcInput").placeholder = "اكتب أو تحدّث بالفارسية...";
-      row.innerHTML = `
-        <button class="tone-opt ${S.aStyle === "iraqi" ? "active" : ""}" data-as="iraqi" type="button">عراقي</button>
-        <button class="tone-opt ${S.aStyle === "msa" ? "active" : ""}" data-as="msa" type="button">فصحى</button>`;
-      row.querySelectorAll("[data-as]").forEach(b => b.onclick = () => { haptic(); S.aStyle = b.dataset.as; renderTonePills(); });
+      $("tgtLbl").textContent = S.aStyle === "msa" ? "عربي · فصحى ▾" : "عربي · عراقي ▾";
+      $("compLangHint").textContent = S.aStyle === "msa" ? "فارسي ← عربية فصحى سلسة" : "فارسي ← لهجة عراقية طبيعية";
+      $("kbdSwapBtn").textContent = S.aStyle === "msa" ? "فارسي ← فصحى" : "فارسي ← عراقي";
     }
   }
 
-  function callNativeTranslate(text, dir, pTone, aStyle, fromSpeech, alts) {
-    return new Promise((resolve, reject) => {
-      const reqId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      S.pendingReqs[reqId] = { resolve, reject };
-      if (fromSpeech && B && B.translateSpeechAsync) B.translateSpeechAsync(reqId, text, alts || "", dir, pTone, aStyle);
-      else if (B && B.translateAsync) B.translateAsync(reqId, text, dir, pTone, aStyle);
-      else reject(new Error("التطبيق يعمل على أندرويد فقط"));
-    });
+  function syncInputState() {
+    const hasText = $("srcInput").value.trim().length > 0;
+    $("clrBtn").classList.toggle("hidden", !hasText);
+    $("goBtn").classList.toggle("hidden", !hasText);
+    const hasResult = !$("resCard").classList.contains("hidden");
+    $("smartEmpty").classList.toggle("hidden", hasText || hasResult);
   }
-  window.onNativeTranslateSuccess = (id, d) => { const p = S.pendingReqs[id]; if (p) { delete S.pendingReqs[id]; p.resolve(d); } };
-  window.onNativeTranslateError = (id, m) => { const p = S.pendingReqs[id]; if (p) { delete S.pendingReqs[id]; p.reject(new Error(m)); } };
 
-  // ZERO-LAYOUT-SHIFT LOADING TOGGLE (46x46 orb NEVER changes 1px!)
   function setLoading(on) {
-    $("goBtn").disabled = on;
-    $("goIco").classList.toggle("hidden", on);
-    $("goLoader").classList.toggle("hidden", !on);
     $("shimmerBox").classList.toggle("hidden", !on);
     if (on) {
+      $("smartEmpty").classList.add("hidden");
       $("resCard").classList.add("hidden");
       $("coachCard").classList.add("hidden");
     }
@@ -1737,60 +1685,146 @@
   function hideFixPill() {
     $("fixPillBtn").classList.add("hidden");
     $("fixDrawer").classList.add("hidden");
+    $("fixDrawer").innerHTML = "";
+  }
+  function setCompactFixPill(raw, corr, note) {
+    $("fixPillTxt").textContent = "تصحيح سمعي";
+    $("fixPillBtn").classList.remove("hidden");
+    $("fixDrawer").innerHTML = `<div><strong>المسموع:</strong> ${esc(raw)}</div><div><strong>المصحّح:</strong> ${esc(corr)}</div>${note ? `<div>${esc(note)}</div>` : ""}`;
   }
 
-  function setCompactFixPill(raw, corrected, note) {
-    if (corrected && raw && corrected.trim() !== raw.trim()) {
-      $("fixPillTxt").textContent = "تصحيح سياقي";
-      $("fixPillBtn").classList.remove("hidden");
-      $("fixDrawer").innerHTML = `<span style="opacity:0.7;text-decoration:line-through;">${esc(raw)}</span> ← <strong style="color:var(--accent);">${esc(corrected)}</strong>${note ? `<div style="opacity:0.8;margin-top:2px;">${esc(note)}</div>` : ""}`;
-      $("fixDrawer").classList.add("hidden");
-    } else {
-      hideFixPill();
+  /* ======== SMART EMPTY STATE (DAILY STREET IDIOM + RECENT) ======== */
+  function renderSmartEmpty() {
+    const idiom = Core.getDailyIdiom(DATA.slang);
+    const box = $("dailyIdiomCard");
+    if (idiom) {
+      const inD = isInDeck(idiom.fa);
+      box.innerHTML = `
+        <div class="daily-kicker">
+          <span>تعبير شارعي اليوم · أوفلاين</span>
+          <span>عامية طهرانية</span>
+        </div>
+        <div class="daily-fa">${esc(idiom.fa)}</div>
+        <div class="daily-pr">${esc(idiom.pr)} · المعنى الحرفي: ${esc(idiom.literal)}</div>
+        <div class="daily-ar">${esc(idiom.iraqi)} — ${esc(idiom.ar)}</div>
+        <div class="daily-acts">
+          <button class="pill-btn active" id="dailySpk" type="button">${SVG_SPK} استماع</button>
+          <button class="pill-btn" id="dailySlow" type="button">بطيء 0.75x</button>
+          <button class="pill-btn" id="dailySave" type="button">${inD ? SVG_STAR_FILL : SVG_STAR} ${inD ? "محفوظ" : "احفظ للتدريب"}</button>
+        </div>`;
+      $("dailySpk").onclick = () => speak(idiom.fa, "fa", 1.0);
+      $("dailySlow").onclick = () => speak(idiom.fa, "fa", 0.75);
+      $("dailySave").onclick = () => {
+        toggleDeckWord({ fa: idiom.fa, ar: idiom.iraqi, pron: idiom.pr, formal: idiom.literal });
+        renderSmartEmpty();
+      };
     }
+
+    const qRow = $("quickRow");
+    let qh = `<button class="quick-chip" data-qact="patterns" type="button">قوالب الجُمل أوفلاين</button>`;
+    qh += `<button class="quick-chip" data-qact="offline" type="button">114 عبارة جاهزة</button>`;
+    S.hist.slice(0, 2).forEach((h, i) => {
+      const label = (h.source || "").slice(0, 24) + ((h.source || "").length > 24 ? "…" : "");
+      qh += `<button class="quick-chip" data-qhist="${i}" type="button">${esc(label)}</button>`;
+    });
+    qRow.innerHTML = qh;
+    qRow.querySelectorAll("[data-qact]").forEach((b) => {
+      b.onclick = () => {
+        S.learnTab = b.dataset.qact;
+        switchScreen("learn");
+      };
+    });
+    qRow.querySelectorAll("[data-qhist]").forEach((b) => {
+      b.onclick = () => {
+        const it = S.hist[Number(b.dataset.qhist)];
+        if (!it) return;
+        S.dir = it.direction || "ar_to_fa";
+        renderDirectionBar();
+        $("srcInput").value = it.source || "";
+        S.lastRes = it;
+        renderResult(it);
+        syncInputState();
+      };
+    });
   }
 
-  async function runMainTranslate(fromSpeech, speechAlts) {
+  /* ======== NATIVE TRANSLATION BRIDGE + INSTANT <5ms CACHE ======== */
+  function callNativeTranslate(text, dir, pTone, aStyle, fromSpeech, alts) {
+    return new Promise((resolve, reject) => {
+      const reqId = "r_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+      S.pendingReqs[reqId] = { resolve, reject };
+      if (!B) {
+        delete S.pendingReqs[reqId];
+        reject(new Error("الجسر المحلي غير متوفر"));
+        return;
+      }
+      if (fromSpeech && B.translateSpeechAsync) B.translateSpeechAsync(reqId, text, alts || "", dir, pTone, aStyle);
+      else B.translateAsync(reqId, text, dir, pTone, aStyle);
+    });
+  }
+
+  window.onNativeTranslateSuccess = (reqId, res) => {
+    const p = S.pendingReqs[reqId];
+    if (p) { delete S.pendingReqs[reqId]; p.resolve(res); }
+  };
+  window.onNativeTranslateError = (reqId, err) => {
+    const p = S.pendingReqs[reqId];
+    if (p) { delete S.pendingReqs[reqId]; p.reject(new Error(err || "فشلت الترجمة")); }
+  };
+
+  async function runMainTranslate(fromSpeech, alts) {
     const text = $("srcInput").value.trim();
-    if (!text) return;
-    haptic();
-    hideFixPill();
-    $("mediaPreviewBox").classList.add("hidden");
+    if (!text) { toast("اكتب نصاً أو اضغط تحدّث"); return; }
+
+    // Instant <5ms local cache hit (works 100% offline!)
+    if (!fromSpeech) {
+      const cached = cache.get(text, S.dir, S.pTone, S.aStyle);
+      if (cached) {
+        saveAndDisplay(text, S.dir, cached, false);
+        return;
+      }
+    }
+
     setLoading(true);
     try {
-      const data = await callNativeTranslate(text, S.dir, S.pTone, S.aStyle, !!fromSpeech, speechAlts || "");
-      let finalSrc = text;
-      if (fromSpeech && data.was_corrected && data.corrected_source && data.corrected_source.trim() && data.corrected_source.trim() !== text) {
-        finalSrc = data.corrected_source.trim();
-        $("srcInput").value = finalSrc;
-        setCompactFixPill(text, finalSrc, data.correction_note || "");
-      }
-      saveAndDisplay(finalSrc, S.dir, data, false);
-    } catch (e) {
-      toast(e.message || "تعذرت الترجمة");
-    } finally {
+      const res = await callNativeTranslate(text, S.dir, S.pTone, S.aStyle, !!fromSpeech, alts || "");
       setLoading(false);
+      const cleanSrc = (res.was_corrected && res.corrected_source) ? res.corrected_source.trim() : text;
+      if (res.was_corrected && cleanSrc !== text) setCompactFixPill(text, cleanSrc, res.correction_note || "");
+      else hideFixPill();
+      cache.set(cleanSrc, S.dir, S.pTone, S.aStyle, Object.assign({}, res, { source: cleanSrc, direction: S.dir }));
+      saveAndDisplay(cleanSrc, S.dir, res, false);
+    } catch (e) {
+      setLoading(false);
+      // Graceful offline lookup fallback in 114 phrases & local cache
+      const q = Core.normalizeSearch(text);
+      const hit = DATA.phrases.find((p) => Core.normalizeSearch(p.ar) === q || Core.normalizeSearch(p.fa) === q);
+      if (hit) {
+        const off = S.dir === "ar_to_fa"
+          ? { translation: hit.fa, pronunciation_ar: hit.pr, formal_alt: hit.formal, mode: "offline_kit" }
+          : { translation: hit.ar, persian_clean: hit.fa, mode: "offline_kit" };
+        saveAndDisplay(text, S.dir, off, false);
+        toast("عُرضت من القاموس الأوفلاين");
+        return;
+      }
+      toast(e.message || "تعذّر الاتصال بالإنترنت");
     }
   }
 
-  function saveAndDisplay(src, dir, data, isMedia) {
-    const entry = { id: Date.now(), source: src || data.extracted_text || "", direction: dir, isMedia: !!isMedia, ...data };
+  function saveAndDisplay(src, dir, res, isMedia) {
+    const entry = Object.assign({}, res, { source: src, direction: dir, isMedia: !!isMedia });
+    entry.colloquial_pairs = Core.buildColloquialDiff(
+      dir === "ar_to_fa" ? entry.translation : (entry.persian_clean || src),
+      dir === "ar_to_fa" ? entry.formal_alt : "",
+      entry.colloquial_pairs
+    );
     S.lastRes = entry;
-    renderResult(entry);
     if (entry.source && entry.translation) {
-      S.hist = [entry, ...S.hist.filter(h => h.source !== entry.source)].slice(0, 50);
+      S.hist = [entry, ...S.hist.filter((h) => h.source !== entry.source)].slice(0, 60);
       localStorage.setItem("tf_hist", JSON.stringify(S.hist));
     }
-  }
-
-  function isInDeck(fa) { return S.deck.some(d => d.fa === fa); }
-  function toggleDeckWord(v) {
-    if (!v || !v.fa) return;
-    haptic();
-    if (isInDeck(v.fa)) { S.deck = S.deck.filter(d => d.fa !== v.fa); toast("تمت الإزالة"); }
-    else { S.deck = [{ fa: v.fa, formal: v.formal || "", ar: v.ar || "", pron: v.pron || "" }, ...S.deck].slice(0, 120); S.deckIdx = 0; toast("حُفظت بالبطاقات ✓"); }
-    localStorage.setItem("tf_deck", JSON.stringify(S.deck));
-    $("deckCnt").textContent = S.deck.length;
+    renderResult(entry);
+    syncInputState();
   }
 
   function renderResult(res) {
@@ -1799,15 +1833,16 @@
     const mm = {
       ai_deepgram_audio: "Deepgram Nova-3",
       ai_groq: "Groq 120B",
-      ai_groq_audio: "Whisper v3 + 120B",
+      ai_groq_audio: "Whisper + 120B",
       ai_gemini: "Gemini Flash",
       ai_gemini_audio: "Gemini Audio",
       ai_cerebras: "Cerebras 70B",
       ai_openrouter: "OpenRouter AI",
-      server: "Server",
-      quick_free: "Quick"
+      server: "خادم خاص",
+      offline_kit: "أوفلاين فوري",
+      quick_free: "سريع"
     };
-    $("resEngine").textContent = mm[res.mode] || "";
+    $("resEngine").textContent = res._cached ? "فوري · أوفلاين" : (mm[res.mode] || "");
 
     const ex = (res.extracted_text || "").trim();
     const showEx = !!(res.isMedia && ex);
@@ -1815,24 +1850,33 @@
     if (showEx) $("extractedBox").textContent = ex;
 
     if (res.direction === "ar_to_fa") {
-      $("resBadge").textContent = S.pTone === "casual" ? "عامي ودود" : "عامي مهذّب";
+      $("resBadge").textContent = S.pTone === "formal" ? "فارسي رسمي" : "فارسي عامي طهراني";
       const hasP = !!(res.pronunciation_ar || res.pronunciation_lat);
       $("pronBox").classList.toggle("hidden", !hasP);
       $("pronAr").textContent = res.pronunciation_ar || "";
       $("pronLat").textContent = res.pronunciation_lat || "";
       $("cleanBox").classList.add("hidden");
       $("altBox").classList.toggle("hidden", !res.formal_alt);
-      $("altLbl").textContent = "الرسمي";
+      $("altLbl").textContent = S.pTone === "formal" ? "المقابل العامي" : "المقابل الرسمي";
       $("altVal").textContent = res.formal_alt || "";
     } else {
-      $("resBadge").textContent = res.detected_register || "عربي";
+      $("resBadge").textContent = res.detected_register || (S.aStyle === "msa" ? "عربية فصحى" : "لهجة عراقية");
       $("pronBox").classList.add("hidden");
       const showC = !!(res.persian_clean && res.persian_clean.trim() !== (res.source || "").trim());
       $("cleanBox").classList.toggle("hidden", !showC);
       $("cleanVal").textContent = res.persian_clean || "";
       $("altBox").classList.toggle("hidden", !res.alt_translation);
-      $("altLbl").textContent = S.aStyle === "iraqi" ? "فصحى" : "عراقي";
+      $("altLbl").textContent = S.aStyle === "iraqi" ? "بالفصحى السلسة" : "باللهجة العراقية";
       $("altVal").textContent = res.alt_translation || "";
+    }
+
+    // Visual Spoken-vs-Written Diff Chips
+    const pairs = Array.isArray(res.colloquial_pairs) ? res.colloquial_pairs : [];
+    $("diffBox").classList.toggle("hidden", !pairs.length);
+    if (pairs.length) {
+      $("diffChips").innerHTML = pairs.map((p) =>
+        `<span class="diff-chip"><span class="diff-frm">${esc(p.formal)}</span><span class="diff-arr">←</span><span class="diff-col">${esc(p.colloquial)}</span></span>`
+      ).join("");
     }
 
     renderCoach(res);
@@ -1843,87 +1887,463 @@
     const el = $("coachCard");
     const note = (res.note || "").trim();
     const rule = (res.colloquial_rule || "").trim();
-    const vocab = Array.isArray(res.vocab) ? res.vocab.filter(v => v && v.fa) : [];
+    const vocab = Array.isArray(res.vocab) ? res.vocab.filter((v) => v && v.fa) : [];
     const ex = res.extra_example && res.extra_example.fa ? res.extra_example : null;
     if (!note && !rule && !vocab.length && !ex) { el.classList.add("hidden"); el.innerHTML = ""; return; }
 
-    let h = `<div class="coach-top"><span class="coach-ttl"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>تعلّم الفارسية</span></div>`;
+    let h = `<div class="coach-top"><span>تعلّم التراكيب من هذه الجملة</span></div>`;
     if (note) h += `<div class="coach-note">${esc(note)}</div>`;
-    if (rule) h += `<div class="coach-rule"><strong>القاعدة:</strong> ${esc(rule)}</div>`;
+    if (rule) h += `<div class="coach-tip">${esc(rule)}</div>`;
     if (vocab.length) {
-      h += `<div class="vocab-grid">`;
+      h += `<div class="vocab-list">`;
       vocab.forEach((v, i) => {
         const sv = isInDeck(v.fa);
-        h += `<div class="v-card" data-vi="${i}">
-          <div class="v-top"><span class="v-fa">${esc(v.fa)}</span><button class="v-star ${sv?"saved":""}" data-vs="${i}" type="button">${sv?SVG_STAR_FILL:SVG_STAR}</button></div>
-          <div class="v-ar">${esc(v.ar||"")}</div>
-          <div class="v-sub"><span>${esc(v.pron||"")}</span>${v.formal && v.formal!==v.fa ? `<span>${esc(v.formal)}</span>`:""}</div>
+        h += `<div class="v-row">
+          <div class="v-main">
+            <div class="v-fa">${esc(v.fa)}</div>
+            <div class="v-ar">${esc(v.ar || "")}</div>
+            <div class="v-sub">${esc(v.pron || "")}${v.formal && v.formal !== v.fa ? " · رسمي: " + esc(v.formal) : ""}</div>
+          </div>
+          <div class="lc-acts">
+            <button class="rnd-btn" data-vspk="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+            <button class="rnd-btn ${sv ? "accent" : ""}" data-vs="${i}" type="button" aria-label="حفظ للبطاقات">${sv ? SVG_STAR_FILL : SVG_STAR}</button>
+          </div>
         </div>`;
       });
       h += `</div>`;
     }
     if (ex) {
-      h += `<div class="coach-ex"><div><div class="ce-fa">${esc(ex.fa)}</div>${ex.pron?`<div class="ce-pr">${esc(ex.pron)}</div>`:""}${ex.ar?`<div class="ce-ar">${esc(ex.ar)}</div>`:""}</div><button class="rnd-spk" data-exs="1" type="button">${SVG_SPK}</button></div>`;
+      h += `<div class="coach-ex">
+        <div class="v-main">
+          <div class="v-fa">${esc(ex.fa)}</div>
+          ${ex.pron ? `<div class="v-sub">${esc(ex.pron)}</div>` : ""}
+          ${ex.ar ? `<div class="v-ar">${esc(ex.ar)}</div>` : ""}
+        </div>
+        <button class="rnd-btn" data-exs="1" type="button" aria-label="استماع للمثال">${SVG_SPK}</button>
+      </div>`;
     }
     el.innerHTML = h;
     el.classList.remove("hidden");
 
-    el.querySelectorAll(".v-card").forEach(c => c.onclick = (e) => {
-      if (e.target.closest("[data-vs]")) return;
-      const v = vocab[Number(c.dataset.vi)];
-      if (v && v.fa) speak(v.fa, "fa");
+    el.querySelectorAll("[data-vspk]").forEach((b) => {
+      b.onclick = () => { const v = vocab[Number(b.dataset.vspk)]; if (v) speak(v.fa, "fa", 1.0); };
     });
-    el.querySelectorAll("[data-vs]").forEach(b => b.onclick = (e) => {
-      e.stopPropagation();
-      const v = vocab[Number(b.dataset.vs)];
-      toggleDeckWord(v);
-      const sv = isInDeck(v.fa);
-      b.classList.toggle("saved", sv);
-      b.innerHTML = sv ? SVG_STAR_FILL : SVG_STAR;
+    el.querySelectorAll("[data-vs]").forEach((b) => {
+      b.onclick = () => {
+        const v = vocab[Number(b.dataset.vs)];
+        toggleDeckWord(v);
+        const sv = isInDeck(v.fa);
+        b.classList.toggle("accent", sv);
+        b.innerHTML = sv ? SVG_STAR_FILL : SVG_STAR;
+      };
     });
     const eb = el.querySelector("[data-exs]");
-    if (eb && ex) eb.onclick = () => speak(ex.fa, "fa");
+    if (eb && ex) eb.onclick = () => speak(ex.fa, "fa", 1.0);
   }
 
-  function speak(t, l) { haptic(); if (!t) return; if (B && B.speak) B.speak(t, l); }
-  function openShow(main, pron, lang) {
-    haptic(); S.showPayload = { main, pron, lang };
-    $("showBody").classList.remove("rotated");
-    $("showMain").textContent = main;
-    $("showPron").textContent = pron || "";
-    $("showOverlay").classList.remove("hidden");
+  /* ======== DECK, FAVORITES & SAVED ======== */
+  function isInDeck(fa) { return S.deck.some((d) => d.fa === fa); }
+  function toggleDeckWord(v) {
+    if (!v || !v.fa) return;
+    haptic();
+    if (isInDeck(v.fa)) { S.deck = S.deck.filter((d) => d.fa !== v.fa); toast("أُزيلت من بطاقاتك"); }
+    else { S.deck = [{ fa: v.fa, formal: v.formal || "", ar: v.ar || "", pron: v.pron || "" }, ...S.deck].slice(0, 160); toast("حُفظت لتدريب العامية ✓"); }
+    localStorage.setItem("tf_deck", JSON.stringify(S.deck));
+    $("deckCnt").textContent = S.deck.length;
   }
-  function isFav(it) { return it && S.favs.some(f => f.source === it.source && f.translation === it.translation); }
+
+  function isFav(it) { return it && S.favs.some((f) => f.source === it.source && f.translation === it.translation); }
   function refreshFavBtn() {
     const sv = isFav(S.lastRes);
     $("actFav").classList.toggle("saved", !!sv);
     $("favStarSvg").style.fill = sv ? "currentColor" : "none";
     $("favCnt").textContent = S.favs.length;
+    $("deckCnt").textContent = S.deck.length;
   }
 
-  /* ======== LIVE VOICE OVERLAY ======== */
-  let lvMode = null, lvTick = null, lvStart = 0;
+  function openShow(main, pron, lang) {
+    haptic();
+    S.showPayload = { main, pron, lang };
+    $("showBody").classList.remove("rotated");
+    $("showMain").textContent = main || "";
+    $("showPron").textContent = pron || "";
+    $("showOverlay").classList.remove("hidden");
+  }
 
+  /* ======== SCREEN 3: COLLOQUIAL LEARNING SCHOOL (100% OFFLINE) ======== */
+  function updateLearnStats() {
+    const st = srs.getStats();
+    $("statStreak").textContent = "الاستمرار: " + st.streak + " يوم";
+    $("statReviewed").textContent = "تدريب: " + st.totalReviewed;
+    $("statMastered").textContent = "أتقنت: " + st.mastered;
+  }
+
+  function renderLearn() {
+    updateLearnStats();
+    document.querySelectorAll("[data-ltab]").forEach((b) => b.classList.toggle("active", b.dataset.ltab === S.learnTab));
+    const body = $("learnBody");
+    if (S.learnTab === "patterns") renderPatternsView(body);
+    else if (S.learnTab === "drill") renderDrillView(body);
+    else if (S.learnTab === "slang") renderSlangView(body);
+    else renderOfflineView(body);
+  }
+
+  function renderPatternsView(body) {
+    const pats = DATA.patterns || [];
+    if (!pats.length) { body.innerHTML = '<div class="empty-box">لا توجد قوالب</div>'; return; }
+    if (S.patIdx >= pats.length) S.patIdx = 0;
+    const pat = pats[S.patIdx];
+    if (S.slotIdx >= pat.slots.length) S.slotIdx = 0;
+    const slot = pat.slots[S.slotIdx];
+    const fullFa = pat.templateFa.replace("[SLOT]", slot.fa);
+    const tplHtml = esc(pat.templateFa).replace("[SLOT]", `<span class="pat-slot">${esc(slot.fa)}</span>`);
+
+    body.innerHTML = `
+      <div class="cat-row">
+        ${pats.map((p, i) => `<button class="cat-btn ${i === S.patIdx ? "active" : ""}" data-pi="${i}" type="button">${esc(p.title)}</button>`).join("")}
+      </div>
+      <div class="focus-card">
+        <div class="res-hdr">
+          <span class="res-chip">${esc(pat.formalNote)}</span>
+          <span class="res-eng">قالب ${S.patIdx + 1}/${pats.length}</span>
+        </div>
+        <div class="pat-template">${tplHtml}</div>
+        <div class="pat-meaning">${esc(slot.ar)}</div>
+        <div class="pat-pron">${esc(slot.pr)}</div>
+        <div class="res-actions" style="margin-top:8px;margin-bottom:14px;">
+          <button class="act-btn primary" id="patSpk" type="button">${SVG_SPK} استماع</button>
+          <button class="act-btn" id="patSlow" type="button">بطيء 0.75x</button>
+          <button class="act-btn" id="patShow" type="button">${SVG_FULL} عرض كبير</button>
+        </div>
+        <div class="res-lbl" style="text-align:center;margin-bottom:8px;">اضغط أي كلمة لتبديل التركيب فوراً:</div>
+        <div class="slot-chips">
+          ${pat.slots.map((sl, i) => `<button class="slot-chip ${i === S.slotIdx ? "active" : ""}" data-si="${i}" type="button">${esc(sl.fa)}</button>`).join("")}
+        </div>
+      </div>`;
+
+    body.querySelectorAll("[data-pi]").forEach((b) => {
+      b.onclick = () => { haptic(); S.patIdx = Number(b.dataset.pi); S.slotIdx = 0; renderPatternsView(body); };
+    });
+    body.querySelectorAll("[data-si]").forEach((b) => {
+      b.onclick = () => {
+        haptic();
+        S.slotIdx = Number(b.dataset.si);
+        renderPatternsView(body);
+        const curSlot = pat.slots[S.slotIdx];
+        speak(pat.templateFa.replace("[SLOT]", curSlot.fa), "fa", 1.0);
+      };
+    });
+    $("patSpk").onclick = () => speak(fullFa, "fa", 1.0);
+    $("patSlow").onclick = () => speak(fullFa, "fa", 0.75);
+    $("patShow").onclick = () => openShow(fullFa, slot.pr, "fa");
+  }
+
+  function buildDrillPool() {
+    const pool = [];
+    const seen = new Set();
+    const add = (c) => {
+      if (!c || !c.fa || !(c.ar || c.iraqi) || seen.has(c.fa)) return;
+      seen.add(c.fa);
+      pool.push(c);
+    };
+    // 1. User's own deck & translations FIRST (Auto-Learn from your own translations!)
+    S.deck.forEach((d) => add({ id: "deck_" + d.fa, fa: d.fa, ar: d.ar, pr: d.pron || "", src: "بطاقاتك" }));
+    S.hist.forEach((h) => {
+      if (h.direction === "ar_to_fa" && h.translation && h.source) {
+        add({ id: "hist_" + h.translation, fa: h.translation, ar: h.source, pr: h.pronunciation_ar || "", src: "ترجماتك" });
+      }
+    });
+    // 2. Koocheh Slang & Offline Phrases
+    (DATA.slang || []).forEach((s) => add({ id: s.id, fa: s.fa, ar: s.iraqi, pr: s.pr, src: "تعابير الشارع" }));
+    (DATA.phrases || []).slice(0, 40).forEach((p) => add({ id: p.id, fa: p.fa, ar: p.ar, pr: p.pr, src: "عبارات يومية" }));
+    return pool;
+  }
+
+  function renderDrillView(body) {
+    const pool = buildDrillPool();
+    if (!S.curDrill) {
+      S.curDrill = srs.buildQuickDrill(pool);
+      S.drillAnswered = false;
+    }
+    const d = S.curDrill;
+    if (!d) { body.innerHTML = '<div class="empty-box">لا توجد بطاقات كافية للتدريب</div>'; return; }
+
+    body.innerHTML = `
+      <div class="focus-card">
+        <div class="res-hdr">
+          <span class="res-chip">${esc(d.card.src || "تدريب سريع")}</span>
+          <span class="res-eng">أوفلاين 100%</span>
+        </div>
+        <div class="pat-template">${esc(d.card.fa)}</div>
+        <div class="pat-pron">${esc(d.card.pr || "")}</div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;">
+          <button class="pill-btn active" id="drSpk" type="button">${SVG_SPK} استماع</button>
+          <button class="pill-btn" id="drSlow" type="button">بطيء 0.75x</button>
+        </div>
+        <div class="res-lbl">اختر المعنى الصحيح بالعامية:</div>
+        <div class="quiz-opts">
+          ${d.options.map((o, i) => `<button class="quiz-opt" data-qi="${i}" type="button">${esc(o.label)}</button>`).join("")}
+        </div>
+        <div id="srsControls" class="srs-bar ${S.drillAnswered ? "" : "hidden"}">
+          <button class="srs-btn again" data-rate="again" type="button">أعد لاحقاً</button>
+          <button class="srs-btn" data-rate="hard" type="button">صعبة</button>
+          <button class="srs-btn easy" data-rate="easy" type="button">أعرفها ✓</button>
+        </div>
+      </div>`;
+
+    $("drSpk").onclick = () => speak(d.card.fa, "fa", 1.0);
+    $("drSlow").onclick = () => speak(d.card.fa, "fa", 0.75);
+
+    body.querySelectorAll("[data-qi]").forEach((btn) => {
+      btn.onclick = () => {
+        if (S.drillAnswered) return;
+        S.drillAnswered = true;
+        haptic();
+        const opt = d.options[Number(btn.dataset.qi)];
+        body.querySelectorAll("[data-qi]").forEach((b, idx) => {
+          if (d.options[idx].isCorrect) b.classList.add("ok");
+          else if (b === btn && !opt.isCorrect) b.classList.add("bad");
+        });
+        $("srsControls").classList.remove("hidden");
+        if (opt.isCorrect) { toast("إجابة صحيحة! قيّم حفظك بالأسفل"); }
+        else { toast("لا بأس — اسمعها واضغط «أعد لاحقاً»"); }
+      };
+    });
+
+    body.querySelectorAll("[data-rate]").forEach((btn) => {
+      btn.onclick = () => {
+        haptic();
+        srs.review(d.card.id || d.card.fa, btn.dataset.rate);
+        S.curDrill = null;
+        S.drillAnswered = false;
+        updateLearnStats();
+        renderDrillView(body);
+      };
+    });
+  }
+
+  function renderSlangView(body) {
+    const slang = DATA.slang || [];
+    body.innerHTML = `
+      <input id="slangSearch" class="search-inp" type="search" placeholder="ابحث في تعابير الشارع الإيراني (دمت گرم، بی‌خیال...)" />
+      <div id="slangList"></div>`;
+    const draw = () => {
+      const q = Core.normalizeSearch($("slangSearch").value);
+      const list = q ? slang.filter((s) => Core.normalizeSearch(s.fa + " " + s.iraqi + " " + s.ar + " " + s.pr).includes(q)) : slang;
+      if (!list.length) { $("slangList").innerHTML = '<div class="empty-box">لا توجد نتائج</div>'; return; }
+      $("slangList").innerHTML = list.map((s, i) => `
+        <div class="list-card" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div class="lc-main">
+              <div class="lc-fa">${esc(s.fa)}</div>
+              <div class="lc-pr">${esc(s.pr)}</div>
+              <div class="lc-ar">${esc(s.iraqi)} · ${esc(s.ar)}</div>
+              <div class="lc-meta">الحرفي: «${esc(s.literal)}»</div>
+            </div>
+            <div class="lc-acts">
+              <button class="rnd-btn" data-sspk="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+              <button class="rnd-btn" data-sslow="${i}" type="button" aria-label="بطيء">0.75</button>
+              <button class="rnd-btn ${isInDeck(s.fa) ? "accent" : ""}" data-ssave="${i}" type="button" aria-label="حفظ">${isInDeck(s.fa) ? SVG_STAR_FILL : SVG_STAR}</button>
+            </div>
+          </div>
+          ${s.exampleFa ? `<div class="lc-meta" style="padding-top:6px;border-top:1px solid var(--border);margin-top:6px;"><strong>مثال:</strong> ${esc(s.exampleFa)} — ${esc(s.exampleAr)}</div>` : ""}
+        </div>`).join("");
+      $("slangList").querySelectorAll("[data-sspk]").forEach((b) => { b.onclick = () => speak(list[Number(b.dataset.sspk)].fa, "fa", 1.0); });
+      $("slangList").querySelectorAll("[data-sslow]").forEach((b) => { b.onclick = () => speak(list[Number(b.dataset.sslow)].fa, "fa", 0.75); });
+      $("slangList").querySelectorAll("[data-ssave]").forEach((b) => {
+        b.onclick = () => {
+          const it = list[Number(b.dataset.ssave)];
+          toggleDeckWord({ fa: it.fa, ar: it.iraqi, pron: it.pr, formal: it.literal });
+          draw();
+        };
+      });
+    };
+    $("slangSearch").oninput = draw;
+    draw();
+  }
+
+  function renderOfflineView(body) {
+    body.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="pill-btn ${S.offlineMode === "phrases" ? "active" : ""}" id="omPhrases" type="button">عبارات (${DATA.phrases.length})</button>
+        <button class="pill-btn ${S.offlineMode === "dialogues" ? "active" : ""}" id="omDlgs" type="button">حوارات الشارع (${DATA.dialogues.length})</button>
+      </div>
+      <div id="offlineContent"></div>`;
+    $("omPhrases").onclick = () => { S.offlineMode = "phrases"; renderOfflineView(body); };
+    $("omDlgs").onclick = () => { S.offlineMode = "dialogues"; renderOfflineView(body); };
+
+    const box = $("offlineContent");
+    if (S.offlineMode === "dialogues") {
+      const dlgs = DATA.dialogues || [];
+      const cur = dlgs[S.dlgIdx] || dlgs[0];
+      box.innerHTML = `
+        <div class="cat-row">${dlgs.map((d, i) => `<button class="cat-btn ${i === S.dlgIdx ? "active" : ""}" data-di="${i}" type="button">${esc(d.title)}</button>`).join("")}</div>
+        <div class="res-lbl" style="margin-bottom:8px;">${esc(cur.subtitle)} — اضغط 0.75x للتقليد البطيء (Shadowing)</div>
+        ${cur.turns.map((t, i) => `
+          <div class="dlg-turn ${t.who}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="lc-main">
+                <div class="lc-meta">${t.who === "you" ? "أنت" : "الطرف الإيراني"}</div>
+                <div class="lc-fa">${esc(t.fa)}</div>
+                <div class="lc-pr">${esc(t.pr)}</div>
+                <div class="lc-ar">${esc(t.ar)}</div>
+              </div>
+              <div class="lc-acts">
+                <button class="rnd-btn" data-tspk="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+                <button class="rnd-btn" data-tslow="${i}" type="button" aria-label="بطيء">0.75</button>
+              </div>
+            </div>
+          </div>`).join("")}`;
+      box.querySelectorAll("[data-di]").forEach((b) => { b.onclick = () => { S.dlgIdx = Number(b.dataset.di); renderOfflineView(body); }; });
+      box.querySelectorAll("[data-tspk]").forEach((b) => { b.onclick = () => speak(cur.turns[Number(b.dataset.tspk)].fa, "fa", 1.0); });
+      box.querySelectorAll("[data-tslow]").forEach((b) => { b.onclick = () => speak(cur.turns[Number(b.dataset.tslow)].fa, "fa", 0.75); });
+      return;
+    }
+
+    box.innerHTML = `
+      <input id="phraseSearch" class="search-inp" type="search" placeholder="ابحث بالعراقية أو الفصحى أو الفارسية..." />
+      <div class="cat-row" id="catPills"></div>
+      <div id="phraseList"></div>`;
+    const drawPhrases = () => {
+      const q = Core.normalizeSearch($("phraseSearch").value);
+      $("catPills").innerHTML = DATA.categories.map((c) => `<button class="cat-btn ${c.id === S.cat && !q ? "active" : ""}" data-c="${c.id}" type="button">${esc(c.label)}</button>`).join("");
+      $("catPills").querySelectorAll("[data-c]").forEach((b) => {
+        b.onclick = () => { haptic(); S.cat = b.dataset.c; $("phraseSearch").value = ""; drawPhrases(); };
+      });
+      const items = q
+        ? DATA.phrases.filter((p) => Core.normalizeSearch(p.ar + " " + p.fa + " " + p.pr + " " + (p.formal || "")).includes(q))
+        : DATA.phrases.filter((p) => p.cat === S.cat);
+      if (!items.length) { $("phraseList").innerHTML = '<div class="empty-box">لا توجد نتائج</div>'; return; }
+      $("phraseList").innerHTML = items.map((p, i) => `
+        <div class="list-card">
+          <div class="lc-main">
+            <div class="lc-ar">${esc(p.ar)}</div>
+            <div class="lc-fa">${esc(p.fa)}</div>
+            <div class="lc-pr">${esc(p.pr)}</div>
+            ${p.formal && p.formal !== p.fa ? `<div class="lc-meta">رسمي: ${esc(p.formal)}</div>` : ""}
+          </div>
+          <div class="lc-acts">
+            <button class="rnd-btn" data-ps="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+            <button class="rnd-btn" data-pslow="${i}" type="button" aria-label="بطيء">0.75</button>
+            <button class="rnd-btn" data-pf="${i}" type="button" aria-label="عرض كبير">${SVG_FULL}</button>
+          </div>
+        </div>`).join("");
+      $("phraseList").querySelectorAll("[data-ps]").forEach((b) => { b.onclick = () => speak(items[Number(b.dataset.ps)].fa, "fa", 1.0); });
+      $("phraseList").querySelectorAll("[data-pslow]").forEach((b) => { b.onclick = () => speak(items[Number(b.dataset.pslow)].fa, "fa", 0.75); });
+      $("phraseList").querySelectorAll("[data-pf]").forEach((b) => { const it = items[Number(b.dataset.pf)]; b.onclick = () => openShow(it.fa, it.pr, "fa"); });
+    };
+    $("phraseSearch").oninput = drawPhrases;
+    drawPhrases();
+  }
+
+  /* ======== SCREEN 2 & 4: CONVERSATION & SAVED ======== */
+  function renderConv() {
+    const box = $("convStream");
+    if (!S.convItems.length) {
+      box.innerHTML = '<div class="empty-box">اضغط <strong>تحدّث عربي</strong> أو <strong>صحبت فارسی</strong> بالأسفل لبدء حوار فوري</div>';
+      return;
+    }
+    box.innerHTML = S.convItems.map((c, i) => `
+      <div class="chat-b ${c.who} ${c.who === "me" && S.flipOther ? "flipped" : ""}">
+        <div class="cb-orig">${esc(c.orig)}</div>
+        <div class="cb-tr">${esc(c.translation)}</div>
+        ${c.pronunciation_ar ? `<div class="cb-pr">${esc(c.pronunciation_ar)}</div>` : ""}
+        <div class="cb-acts">
+          <button class="rnd-btn" data-cs="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+          <button class="rnd-btn" data-cf="${i}" type="button" aria-label="عرض كبير">${SVG_FULL}</button>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll("[data-cs]").forEach((b) => { const it = S.convItems[Number(b.dataset.cs)]; b.onclick = () => speak(it.translation, it.dir === "ar_to_fa" ? "fa" : "ar", 1.0); });
+    box.querySelectorAll("[data-cf]").forEach((b) => { const it = S.convItems[Number(b.dataset.cf)]; b.onclick = () => openShow(it.translation, it.pronunciation_ar || "", it.dir === "ar_to_fa" ? "fa" : "ar"); });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderSaved() {
+    $("favCnt").textContent = S.favs.length;
+    $("deckCnt").textContent = S.deck.length;
+    $("segFav").classList.toggle("active", S.savedTab === "fav");
+    $("segHist").classList.toggle("active", S.savedTab === "hist");
+    $("segDeck").classList.toggle("active", S.savedTab === "deck");
+    $("clearHistBtn").classList.toggle("hidden", S.savedTab !== "hist" || !S.hist.length);
+    const q = Core.normalizeSearch($("savedSearch").value);
+    const raw = S.savedTab === "fav" ? S.favs : (S.savedTab === "deck" ? S.deck : S.hist);
+    const list = q ? raw.filter((it) => Core.normalizeSearch((it.source || it.ar || "") + " " + (it.translation || it.fa || "")).includes(q)) : raw;
+    if (!list.length) { $("savedList").innerHTML = `<div class="empty-box">${q ? "لا توجد نتائج" : "القائمة فارغة"}</div>`; return; }
+
+    $("savedList").innerHTML = list.map((it, i) => `
+      <div class="list-card" data-si="${i}" style="cursor:pointer;">
+        <div class="lc-main">
+          <div class="lc-ar">${esc(it.source || it.ar || "")}</div>
+          <div class="lc-fa">${esc(it.translation || it.fa || "")}</div>
+          ${it.pronunciation_ar || it.pron ? `<div class="lc-pr">${esc(it.pronunciation_ar || it.pron)}</div>` : ""}
+        </div>
+        <div class="lc-acts">
+          <button class="rnd-btn" data-ss="${i}" type="button" aria-label="استماع">${SVG_SPK}</button>
+          <button class="rnd-btn" data-sc="${i}" type="button" aria-label="نسخ">${SVG_COPY}</button>
+        </div>
+      </div>`).join("");
+
+    $("savedList").querySelectorAll("[data-ss]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const it = list[Number(b.dataset.ss)];
+        speak(it.translation || it.fa, it.direction === "fa_to_ar" ? "ar" : "fa", 1.0);
+      };
+    });
+    $("savedList").querySelectorAll("[data-sc]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const txt = list[Number(b.dataset.sc)].translation || list[Number(b.dataset.sc)].fa;
+        if (B && B.copyText) B.copyText(txt);
+        else navigator.clipboard?.writeText(txt);
+        toast("نُسخ ✓");
+      };
+    });
+    $("savedList").querySelectorAll("[data-si]").forEach((c) => {
+      c.onclick = () => {
+        const it = list[Number(c.dataset.si)];
+        if (S.savedTab === "deck") { openShow(it.fa, it.pron || "", "fa"); return; }
+        S.dir = it.direction || "ar_to_fa";
+        renderDirectionBar();
+        $("srcInput").value = it.source || "";
+        S.lastRes = it;
+        renderResult(it);
+        syncInputState();
+        switchScreen("translate");
+      };
+    });
+  }
+
+  function switchScreen(name) {
+    haptic();
+    S.screen = name;
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === "scr-" + name));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.scr === name));
+    if (name === "conv") renderConv();
+    else if (name === "learn") renderLearn();
+    else if (name === "saved") renderSaved();
+    else { renderSmartEmpty(); syncInputState(); }
+  }
+
+  /* ======== LIVE VOICE OVERLAY & NATIVE CALLBACKS ======== */
+  let lvMode = null, lvTick = null, lvStart = 0;
   function openLv(mode) {
     lvMode = mode;
     $("lvLangPill").textContent = S.dir === "ar_to_fa" ? "العربية" : "الفارسية";
     $("lvEngPill").textContent = countKeys(S.cfg.deepgramKey) ? "Deepgram Nova-3" : (mode === "ai" ? "Whisper Large v3" : "إملاء حي");
-    $("lvLiveText").innerHTML = `<span class="lv-ph">تحدّث الآن...</span><span class="lv-cur"></span>`;
+    $("lvLiveText").innerHTML = '<span class="lv-ph">تحدّث الآن...</span>';
     $("lvTimer").textContent = "0:00,0";
     $("lvRedDot").classList.remove("paused");
-    $("lvPauseBtn").classList.remove("paused");
-    $("lvPauseIco").innerHTML = SVG_PAUSE;
     $("lvPauseBtn").classList.toggle("hidden", mode !== "ai");
     $("liveVoiceWrap").classList.remove("hidden");
-
     if (mode === "live") {
       lvStart = Date.now();
       clearInterval(lvTick);
       lvTick = setInterval(() => {
         const dt = Date.now() - lvStart;
         const sec = Math.floor(dt / 1000);
-        $("lvTimer").textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")},${Math.floor((dt%1000)/100)}`;
-        drawEq(30 + Math.floor(Math.random() * 45));
+        $("lvTimer").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")},${Math.floor((dt % 1000) / 100)}`;
+        drawEq(25 + Math.floor(Math.random() * 50));
       }, 140);
     }
   }
@@ -1931,38 +2351,43 @@
   function drawEq(lvl) {
     const w = [0.55, 0.9, 1.0, 0.85, 0.5];
     $("lvEq").querySelectorAll("span").forEach((s, i) => {
-      s.style.height = Math.max(4, Math.min(22, Math.round(4 + (lvl/100)*18*w[i]*(0.75 + Math.random()*0.4)))) + "px";
+      s.style.height = Math.max(4, Math.min(24, Math.round(4 + (lvl / 100) * 20 * w[i]))) + "px";
     });
   }
   function showLvText(txt) {
     const clean = (txt || "").trim();
     if (!clean) return;
-    const ws = clean.split(/\s+/);
-    const tc = ws.length > 3 ? 3 : ws.length;
-    const head = ws.slice(0, Math.max(0, ws.length - tc)).join(" ");
-    const tail = ws.slice(Math.max(0, ws.length - tc)).join(" ");
-    $("lvLiveText").innerHTML = `${head ? esc(head) + " " : ""}<span class="lv-tail">${esc(tail)}</span><span class="lv-cur"></span>`;
+    $("lvLiveText").innerHTML = esc(clean);
     $("lvScrollBox").scrollTop = $("lvScrollBox").scrollHeight;
     $("srcInput").value = clean;
-    $("clrBtn").classList.remove("hidden");
+    syncInputState();
   }
 
+  window.onFloatingStateChanged = (running) => $("hdrFloatBtn").classList.toggle("on", !!running);
   window.onNativeAiLiveText = (raw, corr) => showLvText(corr || raw);
   window.onNativeImagePreview = (u) => { switchScreen("translate"); $("mediaPreviewImg").src = u; $("mediaPreviewBox").classList.remove("hidden"); setLoading(true); };
   window.onNativeImageSuccess = (r) => { setLoading(false); saveAndDisplay(r.extracted_text || "صورة", S.dir, r, true); };
-  window.onNativeImageError = (m) => { setLoading(false); toast(m || "تعذرت ترجمة الصورة"); };
+  window.onNativeImageError = (m) => { setLoading(false); toast(m || "تعذّرت ترجمة الصورة"); };
   window.onNativeAudioStart = () => { switchScreen("translate"); $("mediaPreviewBox").classList.add("hidden"); setLoading(true); };
   window.onNativeAudioSuccess = (r) => {
     setLoading(false);
     const s = (r.corrected_source || r.extracted_text || "").trim();
-    if (s) { $("srcInput").value = s; $("clrBtn").classList.remove("hidden"); }
+    if (s) $("srcInput").value = s;
     saveAndDisplay(s || "صوت", S.dir, r, true);
   };
-  window.onNativeAudioError = (m) => { setLoading(false); toast(m || "تعذرت ترجمة الصوت"); };
+  window.onNativeAudioError = (m) => { setLoading(false); toast(m || "تعذّرت ترجمة الصوت"); };
   window.onNativeDocStart = (m) => { switchScreen("translate"); $("mediaPreviewBox").classList.add("hidden"); setLoading(true); toast(m || "جاري ترجمة الملف..."); };
   window.onNativeDocSuccess = (r) => { setLoading(false); saveAndDisplay(r.extracted_text || "ملف", S.dir, r, true); };
-  window.onNativeDocError = (m) => { setLoading(false); toast(m || "تعذرت ترجمة الملف"); };
-  window.onNativeSharedText = (t) => { if (!t) return; switchScreen("translate"); $("srcInput").value = t; $("clrBtn").classList.remove("hidden"); runMainTranslate(false, ""); };
+  window.onNativeDocError = (m) => { setLoading(false); toast(m || "تعذّرت ترجمة الملف"); };
+  window.onNativeSharedText = (t) => {
+    if (!t) return;
+    const autoDir = Core.detectLikelyDirection(t);
+    if (autoDir) { S.dir = autoDir; renderDirectionBar(); }
+    switchScreen("translate");
+    $("srcInput").value = t;
+    syncInputState();
+    runMainTranslate(false, "");
+  };
 
   window.onNativeSpeechState = (active, mode) => {
     if (mode === "main") {
@@ -1983,16 +2408,15 @@
   window.onNativeSpeechFinal = async (spoken, mode, alts) => {
     if (!spoken) return;
     if (mode === "main") {
-      closeLv(); $("srcInput").value = spoken; $("clrBtn").classList.remove("hidden");
-      runMainTranslate(true, alts || "");
+      closeLv(); $("srcInput").value = spoken; syncInputState(); runMainTranslate(true, alts || "");
     } else if (mode === "conv_ar" || mode === "conv_fa") {
       const dir = mode === "conv_ar" ? "ar_to_fa" : "fa_to_ar";
       try {
         const d = await callNativeTranslate(spoken, dir, S.pTone, S.aStyle, true, alts || "");
         const orig = (d.was_corrected && d.corrected_source) ? d.corrected_source.trim() : spoken;
-        S.convItems.push({ who: mode === "conv_ar" ? "me" : "other", dir, orig, ...d });
+        S.convItems.push(Object.assign({ who: mode === "conv_ar" ? "me" : "other", dir, orig }, d));
         renderConv();
-        speak(d.translation, dir === "ar_to_fa" ? "fa" : "ar");
+        speak(d.translation, dir === "ar_to_fa" ? "fa" : "ar", 1.0);
       } catch (e) { toast(e.message); }
     }
   };
@@ -2002,8 +2426,7 @@
     if (active) {
       if ($("liveVoiceWrap").classList.contains("hidden")) openLv("ai");
       $("lvRedDot").classList.toggle("paused", !!paused);
-      $("lvPauseBtn").classList.toggle("paused", !!paused);
-      $("lvPauseIco").innerHTML = paused ? SVG_PLAY : SVG_PAUSE;
+      $("lvPauseBtn").textContent = paused ? "استئناف" : "إيقاف مؤقت";
     } else closeLv();
   };
   window.onNativeAiVoiceMeter = (t, l) => { $("lvTimer").textContent = t; drawEq(Number(l) || 0); };
@@ -2012,98 +2435,12 @@
     setLoading(false);
     const src = (d.corrected_source || d.extracted_text || "").trim();
     const raw = (d.raw_heard || "").trim();
-    if (src) { $("srcInput").value = src; $("clrBtn").classList.remove("hidden"); }
+    if (src) $("srcInput").value = src;
     if (d.was_corrected && raw && src && raw !== src) setCompactFixPill(raw, src, d.correction_note || "");
     else hideFixPill();
     saveAndDisplay(src, S.dir, d, false);
   };
   window.onNativeAiVoiceError = (m) => { closeLv(); setLoading(false); toast(m || "تعذّر الاستماع"); };
-
-  /* ======== CONVERSATION, LEARN, SAVED ======== */
-  function renderConv() {
-    const box = $("convStream");
-    if (!S.convItems.length) {
-      box.innerHTML = `<div class="empty-box">اضغط <strong>عربي</strong> أو <strong>فارسي</strong> بالأسفل لبدء حوار فوري</div>`;
-      return;
-    }
-    box.innerHTML = S.convItems.map((c, i) => `
-      <div class="chat-b ${c.who} ${c.who==="me"&&S.flipOther?"flipped":""}">
-        <div class="cb-orig">${esc(c.orig)}</div>
-        <div class="cb-tr">${esc(c.translation)}</div>
-        ${c.pronunciation_ar?`<div class="cb-pr">${esc(c.pronunciation_ar)}</div>`:""}
-        <div class="cb-acts">
-          <button class="rnd-spk" data-cs="${i}" type="button">${SVG_SPK}</button>
-          <button class="rnd-spk" data-cf="${i}" type="button">${SVG_FULL}</button>
-        </div>
-      </div>`).join("");
-    box.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { const it = S.convItems[Number(b.dataset.cs)]; speak(it.translation, it.dir==="ar_to_fa"?"fa":"ar"); });
-    box.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { const it = S.convItems[Number(b.dataset.cf)]; openShow(it.translation, it.pronunciation_ar||"", it.dir==="ar_to_fa"?"fa":"ar"); });
-    const sc = document.querySelector(".main-scroll"); sc.scrollTop = sc.scrollHeight;
-  }
-
-  function renderFlashcard() {
-    $("deckCnt").textContent = S.deck.length;
-    if (!S.deck.length) {
-      $("fcWord").textContent = "لا توجد بطاقات"; $("fcFormal").textContent = ""; $("fcAr").textContent = ""; $("fcPron").textContent = ""; $("fcCounter").textContent = "0/0"; $("deckList").innerHTML = ""; return;
-    }
-    if (S.deckIdx >= S.deck.length) S.deckIdx = 0;
-    if (S.deckIdx < 0) S.deckIdx = S.deck.length - 1;
-    const c = S.deck[S.deckIdx];
-    $("fcCard").classList.remove("flipped");
-    $("fcCounter").textContent = `${S.deckIdx+1} / ${S.deck.length}`;
-    $("fcWord").textContent = c.fa;
-    $("fcFormal").textContent = (c.formal && c.formal !== c.fa) ? c.formal : "";
-    $("fcAr").textContent = c.ar || "";
-    $("fcPron").textContent = c.pron || "";
-
-    $("deckList").innerHTML = S.deck.map((d, i) => `
-      <div class="list-card" data-di="${i}" style="cursor:pointer;">
-        <div class="lc-main"><div class="lc-fa">${esc(d.fa)}</div><div class="lc-ar">${esc(d.ar)}</div></div>
-        <button class="rnd-spk" data-ds="${i}" type="button">${SVG_SPK}</button>
-      </div>`).join("");
-    $("deckList").querySelectorAll("[data-ds]").forEach(b => b.onclick = (e) => { e.stopPropagation(); speak(S.deck[Number(b.dataset.ds)].fa, "fa"); });
-    $("deckList").querySelectorAll("[data-di]").forEach(x => x.onclick = () => { S.deckIdx = Number(x.dataset.di); renderFlashcard(); });
-  }
-
-  function renderPhrases() {
-    const q = $("phraseSearch").value.trim().toLowerCase();
-    const cats = Object.keys(PHRASES);
-    $("catPills").innerHTML = cats.map(c => `<button class="cat-btn ${c===S.cat&&!q?"active":""}" data-c="${c}" type="button">${c}</button>`).join("");
-    $("catPills").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { haptic(); S.cat = b.dataset.c; $("phraseSearch").value = ""; renderPhrases(); });
-    const items = q ? Object.values(PHRASES).flat().filter(p => p.ar.toLowerCase().includes(q) || p.fa.toLowerCase().includes(q) || p.pr.toLowerCase().includes(q)) : PHRASES[S.cat];
-    if (!items.length) { $("phraseList").innerHTML = `<div class="empty-box">لا توجد نتائج</div>`; return; }
-    $("phraseList").innerHTML = items.map((p, i) => `
-      <div class="list-card">
-        <div class="lc-main"><div class="lc-ar">${esc(p.ar)}</div><div class="lc-fa">${esc(p.fa)}</div><div class="lc-pr">${esc(p.pr)}</div></div>
-        <div class="lc-acts"><button class="rnd-spk" data-ps="${i}" type="button">${SVG_SPK}</button><button class="rnd-spk" data-pf="${i}" type="button">${SVG_FULL}</button></div>
-      </div>`).join("");
-    $("phraseList").querySelectorAll("[data-ps]").forEach(b => b.onclick = () => speak(items[Number(b.dataset.ps)].fa, "fa"));
-    $("phraseList").querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { const it = items[Number(b.dataset.pf)]; openShow(it.fa, it.pr, "fa"); });
-  }
-
-  function renderSaved() {
-    $("favCnt").textContent = S.favs.length;
-    $("segFav").classList.toggle("active", S.savedTab === "fav");
-    $("segHist").classList.toggle("active", S.savedTab === "hist");
-    $("clearHistBtn").classList.toggle("hidden", S.savedTab !== "hist" || !S.hist.length);
-    const q = $("savedSearch").value.trim().toLowerCase();
-    const raw = S.savedTab === "fav" ? S.favs : S.hist;
-    const list = q ? raw.filter(it => (it.source||"").toLowerCase().includes(q) || (it.translation||"").toLowerCase().includes(q)) : raw;
-    if (!list.length) { $("savedList").innerHTML = `<div class="empty-box">${q ? "لا توجد نتائج" : "القائمة فارغة"}</div>`; return; }
-    $("savedList").innerHTML = list.map((it, i) => `
-      <div class="list-card" data-si="${i}" style="cursor:pointer;">
-        <div class="lc-main"><div class="lc-ar">${esc(it.source)}</div><div class="lc-fa">${esc(it.translation)}</div></div>
-        <div class="lc-acts"><button class="rnd-spk" data-ss="${i}" type="button">${SVG_SPK}</button><button class="rnd-spk" data-sc="${i}" type="button">${SVG_COPY}</button></div>
-      </div>`).join("");
-    $("savedList").querySelectorAll("[data-ss]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const it = list[Number(b.dataset.ss)]; speak(it.translation, it.direction==="ar_to_fa"?"fa":"ar"); });
-    $("savedList").querySelectorAll("[data-sc]").forEach(b => b.onclick = (e) => { e.stopPropagation(); haptic(); B && B.copyText(list[Number(b.dataset.sc)].translation); toast("نُسخ ✓"); });
-    $("savedList").querySelectorAll("[data-si]").forEach(c => c.onclick = () => {
-      const it = list[Number(c.dataset.si)];
-      S.dir = it.direction || "ar_to_fa"; renderTonePills();
-      $("srcInput").value = it.source || ""; $("clrBtn").classList.toggle("hidden", !it.source);
-      S.lastRes = it; renderResult(it); switchScreen("translate");
-    });
-  }
 
   window.handleAndroidBack = () => {
     if (!$("showOverlay").classList.contains("hidden")) { $("showOverlay").classList.add("hidden"); return true; }
@@ -2112,15 +2449,38 @@
     return false;
   };
 
+  /* ======== VISUAL VIEWPORT KEYBOARD HANDLING ======== */
+  function setupKeyboardHandling() {
+    const baseH = window.innerHeight;
+    const onResize = () => {
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const isKbd = document.activeElement === $("srcInput") && (baseH - vh > 130);
+      document.body.classList.toggle("kbd-open", isKbd);
+    };
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    $("srcInput").addEventListener("focus", () => setTimeout(onResize, 120));
+    $("srcInput").addEventListener("blur", () => setTimeout(() => document.body.classList.remove("kbd-open"), 120));
+  }
+
+  /* ======== BOOT ======== */
   function boot() {
-    try { if (B && B.getConfig) S.cfg = { ...S.cfg, ...JSON.parse(B.getConfig()) }; } catch {}
-    applyTheme(S.cfg.dark); updateAiDot(); updateVoiceModeUi(); renderTonePills(); refreshFavBtn();
-    $("deckCnt").textContent = S.deck.length;
+    try { if (B && B.getConfig) S.cfg = Object.assign(S.cfg, JSON.parse(B.getConfig())); } catch {}
+    applyTheme(S.cfg.dark);
+    updateAiDot();
+    updateVoiceModeUi();
+    renderDirectionBar();
+    renderSmartEmpty();
+    refreshFavBtn();
+    syncInputState();
+    setupKeyboardHandling();
     try { if (B && B.isFloatingRunning) window.onFloatingStateChanged(B.isFloatingRunning()); } catch {}
 
-    document.querySelectorAll(".nav-btn").forEach(n => n.onclick = () => switchScreen(n.dataset.scr));
-    $("themeBtn").onclick = () => { haptic(); applyTheme(!S.cfg.dark); try { B && B.saveConfig(JSON.stringify(S.cfg)); } catch {} };
+    document.querySelectorAll(".nav-btn").forEach((n) => { n.onclick = () => switchScreen(n.dataset.scr); });
+    document.querySelectorAll("[data-ltab]").forEach((b) => { b.onclick = () => { haptic(); S.learnTab = b.dataset.ltab; renderLearn(); }; });
+
     $("hdrFloatBtn").onclick = () => { haptic(); B && B.toggleFloatingBubble(); };
+    $("themeBtn").onclick = () => { haptic(); applyTheme(!S.cfg.dark); try { B && B.saveConfig(JSON.stringify(S.cfg)); } catch {} };
+    $("clearCacheBtn").onclick = () => { cache.clear(); updateKeyCounters(); toast("تم مسح الكاش المحلي"); };
 
     const openSheet = () => {
       haptic();
@@ -2138,7 +2498,7 @@
     $("brandTap").onclick = openSheet;
     $("closeSheetBtn").onclick = closeSheet;
     $("sheetBg").onclick = closeSheet;
-    ["inpDgKey","inpGroqKey","inpGemKey","inpCerKey","inpOrKey"].forEach(id => $(id).addEventListener("input", updateKeyCounters));
+    ["inpDgKey", "inpGroqKey", "inpGemKey", "inpCerKey", "inpOrKey"].forEach((id) => $(id).addEventListener("input", updateKeyCounters));
 
     $("saveCfgBtn").onclick = () => {
       haptic();
@@ -2149,112 +2509,127 @@
       S.cfg.openrouterKey = $("inpOrKey").value.trim();
       S.cfg.serverUrl = $("inpSrvUrl").value.trim();
       try { B && B.saveConfig(JSON.stringify(S.cfg)); } catch {}
-      updateAiDot(); closeSheet(); toast("تم الحفظ ✓");
+      updateAiDot(); closeSheet(); toast("تم الحفظ والتشفير ✓");
     };
 
-    $("swapBtn").onclick = () => {
-      haptic(); $("swapBtn").classList.toggle("rot");
+    const doSwap = () => {
+      haptic();
+      $("swapBtn").classList.toggle("rot");
       S.dir = S.dir === "ar_to_fa" ? "fa_to_ar" : "ar_to_fa";
-      if (S.lastRes && S.lastRes.translation) { $("srcInput").value = S.lastRes.translation; $("clrBtn").classList.remove("hidden"); }
-      renderTonePills();
+      if (S.lastRes && S.lastRes.translation) { $("srcInput").value = S.lastRes.translation; }
+      renderDirectionBar();
+      syncInputState();
+    };
+    $("swapBtn").onclick = doSwap;
+    $("kbdSwapBtn").onclick = doSwap;
+
+    // Single tap on target language pill toggles Colloquial <-> Formal (or Iraqi <-> MSA)
+    $("tgtLbl").onclick = () => {
+      haptic();
+      if (S.dir === "ar_to_fa") {
+        S.pTone = S.pTone === "formal" ? "polite_colloquial" : "formal";
+        localStorage.setItem("tf_ptone", S.pTone);
+        toast(S.pTone === "formal" ? "تم التبديل: فارسي رسمي/كتابي" : "تم التبديل: فارسي عامي طهراني");
+      } else {
+        S.aStyle = S.aStyle === "msa" ? "iraqi" : "msa";
+        localStorage.setItem("tf_astyle", S.aStyle);
+        toast(S.aStyle === "msa" ? "تم التبديل: عربية فصحى سلسة" : "تم التبديل: لهجة عراقية طبيعية");
+      }
+      renderDirectionBar();
+      if ($("srcInput").value.trim()) runMainTranslate(false, "");
     };
 
-    $("srcInput").addEventListener("input", () => $("clrBtn").classList.toggle("hidden", !$("srcInput").value.length));
+    $("srcInput").addEventListener("input", syncInputState);
     $("clrBtn").onclick = () => {
-      haptic(); $("srcInput").value = ""; $("clrBtn").classList.add("hidden");
+      haptic(); $("srcInput").value = "";
       hideFixPill(); $("mediaPreviewBox").classList.add("hidden");
       $("resCard").classList.add("hidden"); $("coachCard").classList.add("hidden");
+      S.lastRes = null;
+      renderSmartEmpty();
+      syncInputState();
     };
     $("fixPillBtn").onclick = () => { haptic(); $("fixDrawer").classList.toggle("hidden"); };
     $("pasteBtn").onclick = () => {
       haptic();
-      try { const t = B && B.getClipboardText ? B.getClipboardText() : ""; if (t && t.trim()) { $("srcInput").value = t.trim(); $("clrBtn").classList.remove("hidden"); return; } } catch {}
+      try {
+        const t = B && B.getClipboardText ? B.getClipboardText() : "";
+        if (t && t.trim()) {
+          const autoDir = Core.detectLikelyDirection(t);
+          if (autoDir) { S.dir = autoDir; renderDirectionBar(); }
+          $("srcInput").value = t.trim();
+          syncInputState();
+          return;
+        }
+      } catch {}
       toast("الحافظة فارغة");
     };
     $("closePreviewBtn").onclick = () => $("mediaPreviewBox").classList.add("hidden");
 
-    const closeAttach = () => {
-      $("attachPop").classList.add("hidden");
-      $("plusBtn").classList.remove("open");
-    };
-    $("plusBtn").onclick = (e) => {
-      e.stopPropagation();
-      haptic();
-      const willOpen = $("attachPop").classList.contains("hidden");
-      $("attachPop").classList.toggle("hidden", !willOpen);
-      $("plusBtn").classList.toggle("open", willOpen);
-    };
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".attach-wrap")) closeAttach();
-    });
+    // 1-Tap Direct Full-Res Camera
+    $("camDirectBtn").onclick = () => { haptic(); B && B.captureCameraImage(S.dir, S.aStyle); };
 
-    $("pickCamBtn").onclick = () => { closeAttach(); haptic(); B && B.captureCameraImage(S.dir, S.aStyle); };
+    const closeAttach = () => $("attachPop").classList.add("hidden");
+    $("plusBtn").onclick = (e) => { e.stopPropagation(); haptic(); $("attachPop").classList.toggle("hidden"); };
+    document.addEventListener("click", (e) => { if (!e.target.closest(".attach-wrap")) closeAttach(); });
     $("pickGalBtn").onclick = () => { closeAttach(); haptic(); B && B.pickGalleryImage(S.dir, S.aStyle); };
     $("pickAudioBtn").onclick = () => { closeAttach(); haptic(); B && B.pickAudioFile(S.dir, S.aStyle); };
     $("pickDocBtn").onclick = () => { closeAttach(); haptic(); B && B.pickDocumentFile(S.dir, S.pTone, S.aStyle); };
-
-    document.querySelectorAll(".get-key-btn").forEach(btn => {
-      btn.onclick = () => {
-        haptic();
-        const u = btn.dataset.url;
-        if (B && B.openUrl) B.openUrl(u);
-        else window.open(u, "_blank");
-      };
-    });
-
     $("voiceModeBtn").onclick = () => {
-      haptic(); S.voiceMode = S.voiceMode === "ai" ? "live" : "ai";
-      localStorage.setItem("tf_vmode", S.voiceMode); updateVoiceModeUi();
+      closeAttach(); haptic();
+      S.voiceMode = S.voiceMode === "ai" ? "live" : "ai";
+      localStorage.setItem("tf_vmode", S.voiceMode);
+      updateVoiceModeUi();
       toast(S.voiceMode === "ai" ? "استماع ذكي (Deepgram / Whisper)" : "إملاء حي");
     };
+
+    document.querySelectorAll(".get-key-btn").forEach((btn) => {
+      btn.onclick = () => { haptic(); if (B && B.openUrl) B.openUrl(btn.dataset.url); else window.open(btn.dataset.url, "_blank"); };
+    });
+
     $("heroMicBtn").onclick = () => {
       haptic();
       if (S.voiceMode === "ai" && B && B.toggleAiVoiceListen) B.toggleAiVoiceListen(S.dir, S.pTone, S.aStyle);
       else if (B && B.toggleVoiceInput) B.toggleVoiceInput(S.dir === "ar_to_fa" ? "ar" : "fa", "main");
     };
-    $("goBtn").onclick = () => { if ($("heroMicBtn").classList.contains("listening")) $("heroMicBtn").click(); else runMainTranslate(false, ""); };
+    $("goBtn").onclick = () => { $("srcInput").blur(); runMainTranslate(false, ""); };
+    $("kbdSendBtn").onclick = () => { $("srcInput").blur(); runMainTranslate(false, ""); };
 
     $("lvPauseBtn").onclick = () => { haptic(); if (lvMode === "ai" && B && B.toggleAiVoicePause) B.toggleAiVoicePause(); };
     $("lvCancelBtn").onclick = () => { haptic(); if (lvMode === "ai" && B && B.cancelAiVoice) B.cancelAiVoice(); else if (lvMode === "live" && B && B.stopVoiceInput) B.stopVoiceInput(false); closeLv(); };
     $("lvSendBtn").onclick = () => { haptic(); if (lvMode === "ai" && B && B.toggleAiVoiceListen) B.toggleAiVoiceListen(S.dir, S.pTone, S.aStyle); else if (lvMode === "live" && B && B.stopVoiceInput) B.stopVoiceInput(true); };
 
-    $("actSpk").onclick = () => S.lastRes && speak(S.lastRes.translation, S.lastRes.direction === "ar_to_fa" ? "fa" : "ar");
-    $("altSpkBtn").onclick = () => S.lastRes && speak(S.lastRes.formal_alt || S.lastRes.alt_translation, S.lastRes.direction === "ar_to_fa" ? "fa" : "ar");
-    $("actCopy").onclick = () => { if (!S.lastRes) return; haptic(); B && B.copyText(S.lastRes.translation); toast("نُسخ ✓"); };
+    $("actSpk").onclick = () => S.lastRes && speak(S.lastRes.translation, S.lastRes.direction === "ar_to_fa" ? "fa" : "ar", 1.0);
+    $("actSlow").onclick = () => S.lastRes && speak(S.lastRes.translation, S.lastRes.direction === "ar_to_fa" ? "fa" : "ar", 0.75);
+    $("altSpkBtn").onclick = () => S.lastRes && speak(S.lastRes.formal_alt || S.lastRes.alt_translation, S.lastRes.direction === "ar_to_fa" ? "fa" : "ar", 1.0);
+    $("actCopy").onclick = () => { if (!S.lastRes) return; haptic(); if (B && B.copyText) B.copyText(S.lastRes.translation); else navigator.clipboard?.writeText(S.lastRes.translation); toast("نُسخ ✓"); };
     $("actShow").onclick = () => S.lastRes && openShow(S.lastRes.translation, S.lastRes.pronunciation_ar || "", S.lastRes.direction === "ar_to_fa" ? "fa" : "ar");
     $("actShare").onclick = () => { if (!S.lastRes) return; haptic(); B && B.shareText(S.lastRes.pronunciation_ar ? `${S.lastRes.translation}\n${S.lastRes.pronunciation_ar}` : S.lastRes.translation); };
     $("actFav").onclick = () => {
       if (!S.lastRes) return; haptic();
-      if (isFav(S.lastRes)) { S.favs = S.favs.filter(f => !(f.source === S.lastRes.source && f.translation === S.lastRes.translation)); toast("أُزيلت"); }
-      else { S.favs = [S.lastRes, ...S.favs].slice(0, 80); toast("حُفظت ✓"); }
+      if (isFav(S.lastRes)) { S.favs = S.favs.filter((f) => !(f.source === S.lastRes.source && f.translation === S.lastRes.translation)); toast("أُزيلت من المفضلة"); }
+      else { S.favs = [S.lastRes, ...S.favs].slice(0, 100); toast("حُفظت بالمفضلة ✓"); }
       localStorage.setItem("tf_favs", JSON.stringify(S.favs)); refreshFavBtn();
     };
 
     $("closeShowBtn").onclick = () => $("showOverlay").classList.add("hidden");
     $("rotShowBtn").onclick = () => { haptic(); $("showBody").classList.toggle("rotated"); };
-    $("showSpeakBtn").onclick = () => S.showPayload && speak(S.showPayload.main, S.showPayload.lang);
+    $("showSpeakBtn").onclick = () => S.showPayload && speak(S.showPayload.main, S.showPayload.lang, 1.0);
+    $("showSlowBtn").onclick = () => S.showPayload && speak(S.showPayload.main, S.showPayload.lang, 0.75);
 
     $("convArBtn").onclick = () => { haptic(); B && B.toggleVoiceInput("ar", "conv_ar"); };
     $("convFaBtn").onclick = () => { haptic(); B && B.toggleVoiceInput("fa", "conv_fa"); };
     $("clrConvBtn").onclick = () => { haptic(); S.convItems = []; renderConv(); };
     $("flipOtherBtn").onclick = () => { haptic(); S.flipOther = !S.flipOther; $("flipOtherBtn").classList.toggle("active", S.flipOther); renderConv(); };
 
-    $("tabDeck").onclick = () => { haptic(); $("tabDeck").classList.add("active"); $("tabPhrases").classList.remove("active"); $("learnDeckView").classList.remove("hidden"); $("learnPhrasesView").classList.add("hidden"); renderFlashcard(); };
-    $("tabPhrases").onclick = () => { haptic(); $("tabPhrases").classList.add("active"); $("tabDeck").classList.remove("active"); $("learnPhrasesView").classList.remove("hidden"); $("learnDeckView").classList.add("hidden"); renderPhrases(); };
-    $("fcCard").onclick = (e) => { if (e.target.id === "fcDelBtn") return; haptic(); $("fcCard").classList.toggle("flipped"); };
-    $("fcPrevBtn").onclick = () => { haptic(); S.deckIdx--; renderFlashcard(); };
-    $("fcNextBtn").onclick = () => { haptic(); S.deckIdx++; renderFlashcard(); };
-    $("fcSpkBtn").onclick = () => S.deck[S.deckIdx] && speak(S.deck[S.deckIdx].fa, "fa");
-    $("fcDelBtn").onclick = (e) => { e.stopPropagation(); if (!S.deck.length) return; haptic(); S.deck.splice(S.deckIdx, 1); localStorage.setItem("tf_deck", JSON.stringify(S.deck)); renderFlashcard(); };
-    $("phraseSearch").addEventListener("input", renderPhrases);
-
     $("segFav").onclick = () => { haptic(); S.savedTab = "fav"; renderSaved(); };
     $("segHist").onclick = () => { haptic(); S.savedTab = "hist"; renderSaved(); };
+    $("segDeck").onclick = () => { haptic(); S.savedTab = "deck"; renderSaved(); };
     $("savedSearch").addEventListener("input", renderSaved);
     $("clearHistBtn").onclick = () => { haptic(); S.hist = []; localStorage.setItem("tf_hist", "[]"); renderSaved(); };
   }
 
   boot();
+})();
 </script>
 </body>
 </html>

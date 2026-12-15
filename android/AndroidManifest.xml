@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.tarjoman.farsi"
-    android:versionCode="12"
-    android:versionName="4.1.0">
+    android:versionCode="13"
+    android:versionName="4.2.0">
 
-    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
@@ -77,8 +80,19 @@
             android:excludeFromRecents="true"
             android:theme="@style/TransparentTheme" />
 
+        <provider
+            android:name=".CameraFileProvider"
+            android:authorities="com.tarjoman.farsi.camera"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <service
             android:name=".FloatingService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse|microphone|mediaProjection">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating bilingual Arabic-Persian translator overlay bubble" />
+        </service>
     </application>
 </manifest>

@@ -8,6 +8,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -232,7 +233,40 @@ public class FloatingService extends Service {
         return Build.VERSION.SDK_INT >= 26 ? 2038 : WindowManager.LayoutParams.TYPE_PHONE;
     }
 
+    private final Runnable idleMinimizeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!menuOpen && !isRecordingAudio && panelRoot == null && bubbleIcon != null) {
+                bubbleIcon.animate().alpha(0.55f).scaleX(0.86f).scaleY(0.86f).setDuration(260).start();
+            }
+        }
+    };
+
+    private void wakeBubble() {
+        mainHandler.removeCallbacks(idleMinimizeRunnable);
+        if (bubbleIcon != null) {
+            bubbleIcon.animate().alpha(1.0f).scaleX(1.0f).scaleY(1.0f).setDuration(160).start();
+        }
+        if (!menuOpen && !isRecordingAudio && panelRoot == null) {
+            mainHandler.postDelayed(idleMinimizeRunnable, 8000L);
+        }
+    }
+
+    public static void promoteForMediaProjection() {
+        FloatingService svc = instance;
+        if (svc != null && Build.VERSION.SDK_INT >= 29) {
+            svc.startForegroundSafe(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        }
+    }
+
     private void startForegroundSafe() {
+        int initialType = Build.VERSION.SDK_INT >= 34
+            ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            : 0;
+        startForegroundSafe(initialType);
+    }
+
+    private void startForegroundSafe(int fgType) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26 && nm != null) {
@@ -260,7 +294,12 @@ public class FloatingService extends Service {
               .setContentIntent(pi)
               .setOngoing(true);
 
-            startForeground(NOTIF_ID, nb.build());
+            Notification notif = nb.build();
+            if (Build.VERSION.SDK_INT >= 29 && fgType != 0) {
+                startForeground(NOTIF_ID, notif, fgType);
+            } else {
+                startForeground(NOTIF_ID, notif);
+            }
         } catch (Exception ignored) {}
     }
 
@@ -406,6 +445,7 @@ public class FloatingService extends Service {
     }
 
     private void onBubbleTapped() {
+        wakeBubble();
         if (isRecordingAudio) {
             stopAndTranslateRecordedAudio();
         } else {
@@ -422,6 +462,7 @@ public class FloatingService extends Service {
                 try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Exception ignored) {}
             }
         }
+        wakeBubble();
     }
 
     private void setBubbleVisible(boolean visible) {
@@ -447,6 +488,12 @@ public class FloatingService extends Service {
 
     private void startPcmCapture(MediaProjection mp) {
         stopAudioStreamsOnly();
+        if (Build.VERSION.SDK_INT >= 30) {
+            int fgType = mp != null
+                ? (ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                : ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            startForegroundSafe(fgType);
+        }
         audioProjection = mp;
         internalPcm = new ByteArrayOutputStream();
         micPcm = new ByteArrayOutputStream();
@@ -648,30 +695,16 @@ public class FloatingService extends Service {
             public void run() {
                 File outFile = null;
                 try {
-                    byte[] processedPcm = trimAndNormalizePcm(chosenPcm);
+                    byte[] processedPcm = AudioDsp.trimAndNormalizePcm(chosenPcm, SAMPLE_RATE);
                     if (processedPcm.length < 3200) {
                         showErrorCard("🔇 الصوت المسموع قصير جداً أو صامت — أعد المحاولة وتأكد من رفع الصوت.");
                         return;
                     }
 
-                    // Compress 16kHz PCM -> tiny 32kbps AAC .m4a (8x smaller, uploads in <0.3s on 4G!)
-                    String sendMime = "audio/mp4";
-                    outFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".m4a");
-                    boolean encoded = encodePcmToM4a(processedPcm, SAMPLE_RATE, outFile);
-                    if (!encoded || !outFile.exists() || outFile.length() < 800) {
-                        // Safe fallback: downsample 16kHz -> 8kHz mono WAV (still 2x smaller & crisp for speech)
-                        try { outFile.delete(); } catch (Exception ignored) {}
-                        outFile = new File(getCacheDir(), "reel_listen_" + System.currentTimeMillis() + ".wav");
-                        byte[] pcm8k = downsampleHalf(processedPcm);
-                        byte[] wavBytes = wrapPcmAsWav(pcm8k, SAMPLE_RATE / 2);
-                        FileOutputStream fos = new FileOutputStream(outFile);
-                        fos.write(wavBytes);
-                        fos.flush();
-                        fos.close();
-                        sendMime = "audio/wav";
-                    }
+                    String[] mimeOut = new String[]{"audio/mp4"};
+                    outFile = AudioDsp.writeCompactAudio(getCacheDir(), "reel_listen", processedPcm, SAMPLE_RATE, mimeOut);
 
-                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, outFile, sendMime, "fa_to_ar", "iraqi");
+                    JSONObject res = AiEngine.translateAudioFile(FloatingService.this, outFile, mimeOut[0], "fa_to_ar", "iraqi");
                     showResultCard("🎧 ترجمة الصوت (" + sourceLabel + ")", res);
                 } catch (Exception e) {
                     showErrorCard(e.getMessage());
@@ -682,166 +715,6 @@ public class FloatingService extends Service {
                 }
             }
         });
-    }
-
-    /** Hardware AAC-LC 32kbps .m4a encoder via MediaCodec + MediaMuxer (8x smaller uploads!). */
-    private boolean encodePcmToM4a(byte[] pcm, int sampleRate, File outFile) {
-        MediaCodec codec = null;
-        MediaMuxer muxer = null;
-        boolean muxerStarted = false;
-        try {
-            MediaFormat format = MediaFormat.createAudioFormat("audio/mp4a-latm", sampleRate, 1);
-            format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
-            format.setInteger(MediaFormat.KEY_BIT_RATE, 32000);
-            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
-
-            codec = MediaCodec.createEncoderByType("audio/mp4a-latm");
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            codec.start();
-
-            muxer = new MediaMuxer(outFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            int trackIdx = -1;
-            int offset = 0;
-            long totalSamplesFed = 0;
-            boolean inputDone = false;
-            boolean outputDone = false;
-
-            while (!outputDone) {
-                if (!inputDone) {
-                    int inIdx = codec.dequeueInputBuffer(10000);
-                    if (inIdx >= 0) {
-                        ByteBuffer inBuf = codec.getInputBuffer(inIdx);
-                        if (inBuf != null) {
-                            inBuf.clear();
-                            int rem = pcm.length - offset;
-                            if (rem <= 0) {
-                                codec.queueInputBuffer(inIdx, 0, 0, (totalSamplesFed * 1000000L) / sampleRate, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                                inputDone = true;
-                            } else {
-                                int chunk = Math.min(inBuf.capacity(), rem);
-                                chunk -= (chunk % 2); // keep 16-bit alignment
-                                inBuf.put(pcm, offset, chunk);
-                                long pts = (totalSamplesFed * 1000000L) / sampleRate;
-                                codec.queueInputBuffer(inIdx, 0, chunk, pts, 0);
-                                offset += chunk;
-                                totalSamplesFed += (chunk / 2);
-                            }
-                        }
-                    }
-                }
-
-                int outIdx = codec.dequeueOutputBuffer(info, 10000);
-                if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    if (!muxerStarted) {
-                        trackIdx = muxer.addTrack(codec.getOutputFormat());
-                        muxer.start();
-                        muxerStarted = true;
-                    }
-                } else if (outIdx >= 0) {
-                    ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                        info.size = 0;
-                    }
-                    if (info.size > 0 && muxerStarted && outBuf != null) {
-                        outBuf.position(info.offset);
-                        outBuf.limit(info.offset + info.size);
-                        muxer.writeSampleData(trackIdx, outBuf, info);
-                    }
-                    codec.releaseOutputBuffer(outIdx, false);
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        outputDone = true;
-                    }
-                }
-            }
-            return muxerStarted && outFile.exists() && outFile.length() > 800;
-        } catch (Exception e) {
-            return false;
-        } finally {
-            try { if (codec != null) { codec.stop(); codec.release(); } } catch (Exception ignored) {}
-            try { if (muxer != null) { if (muxerStarted) muxer.stop(); muxer.release(); } } catch (Exception ignored) {}
-        }
-    }
-
-    /** Clean 2x speech downsampler (16kHz -> 8kHz mono PCM) used only if MediaCodec AAC is unavailable. */
-    private byte[] downsampleHalf(byte[] pcm16k) {
-        int samples16k = pcm16k.length / 2;
-        int samples8k = samples16k / 2;
-        byte[] out = new byte[samples8k * 2];
-        for (int i = 0; i < samples8k; i++) {
-            int s0 = (short) ((pcm16k[i * 4] & 0xFF) | (pcm16k[i * 4 + 1] << 8));
-            int s1 = (short) ((pcm16k[i * 4 + 2] & 0xFF) | (pcm16k[i * 4 + 3] << 8));
-            int avg = (s0 + s1) / 2;
-            out[i * 2] = (byte) (avg & 0xFF);
-            out[i * 2 + 1] = (byte) ((avg >> 8) & 0xFF);
-        }
-        return out;
-    }
-
-    /** Trims leading/trailing dead silence and normalizes quiet speaker audio to crisp full-scale PCM! */
-    private byte[] trimAndNormalizePcm(byte[] pcm) {
-        int totalSamples = pcm.length / 2;
-        if (totalSamples == 0) return pcm;
-
-        short[] samples = new short[totalSamples];
-        int maxAbs = 0;
-        for (int i = 0; i < totalSamples; i++) {
-            short s = (short) ((pcm[i * 2] & 0xFF) | (pcm[i * 2 + 1] << 8));
-            samples[i] = s;
-            int a = s < 0 ? -s : s;
-            if (a > maxAbs) maxAbs = a;
-        }
-        if (maxAbs < 120) return new byte[0];
-
-        // Trim dead silence at start/end (keeping 0.25s padding)
-        int thresh = Math.max(120, maxAbs / 25);
-        int start = 0;
-        while (start < totalSamples && Math.abs((int) samples[start]) < thresh) start++;
-        int end = totalSamples - 1;
-        while (end > start && Math.abs((int) samples[end]) < thresh) end--;
-
-        int pad = SAMPLE_RATE / 4;
-        start = Math.max(0, start - pad);
-        end = Math.min(totalSamples - 1, end + pad);
-        int len = Math.max(0, end - start + 1);
-        if (len < 1600) return new byte[0];
-
-        // Auto-gain normalization (up to 10x boost for quiet speaker audio, target ~26000 peak)
-        float gain = maxAbs < 24000 ? Math.min(10.0f, 26000.0f / (float) maxAbs) : 1.0f;
-
-        byte[] out = new byte[len * 2];
-        for (int i = 0; i < len; i++) {
-            int v = Math.round(samples[start + i] * gain);
-            if (v > 32767) v = 32767;
-            else if (v < -32768) v = -32768;
-            out[i * 2] = (byte) (v & 0xFF);
-            out[i * 2 + 1] = (byte) ((v >> 8) & 0xFF);
-        }
-        return out;
-    }
-
-    private byte[] wrapPcmAsWav(byte[] pcm, int sampleRate) {
-        int totalDataLen = pcm.length + 36;
-        int byteRate = sampleRate * 2;
-        byte[] h = new byte[44];
-        h[0]='R'; h[1]='I'; h[2]='F'; h[3]='F';
-        h[4]=(byte)(totalDataLen & 0xff); h[5]=(byte)((totalDataLen>>8)&0xff);
-        h[6]=(byte)((totalDataLen>>16)&0xff); h[7]=(byte)((totalDataLen>>24)&0xff);
-        h[8]='W'; h[9]='A'; h[10]='V'; h[11]='E';
-        h[12]='f'; h[13]='m'; h[14]='t'; h[15]=' ';
-        h[16]=16; h[20]=1; h[22]=1;
-        h[24]=(byte)(sampleRate&0xff); h[25]=(byte)((sampleRate>>8)&0xff);
-        h[26]=(byte)((sampleRate>>16)&0xff); h[27]=(byte)((sampleRate>>24)&0xff);
-        h[28]=(byte)(byteRate&0xff); h[29]=(byte)((byteRate>>8)&0xff);
-        h[30]=(byte)((byteRate>>16)&0xff); h[31]=(byte)((byteRate>>24)&0xff);
-        h[32]=2; h[34]=16;
-        h[36]='d'; h[37]='a'; h[38]='t'; h[39]='a';
-        h[40]=(byte)(pcm.length&0xff); h[41]=(byte)((pcm.length>>8)&0xff);
-        h[42]=(byte)((pcm.length>>16)&0xff); h[43]=(byte)((pcm.length>>24)&0xff);
-        byte[] wav = new byte[44 + pcm.length];
-        System.arraycopy(h, 0, wav, 0, 44);
-        System.arraycopy(pcm, 0, wav, 44, pcm.length);
-        return wav;
     }
 
     private void stopAudioStreamsOnly() {

@@ -85,6 +85,7 @@ public class ScreenCaptureActivity extends Activity {
 
         if (MODE_AUDIO.equals(mode)) {
             try {
+                FloatingService.promoteForMediaProjection();
                 MediaProjection mp = mpm.getMediaProjection(resultCode, data);
                 if (mp != null) {
                     handedOffProjection = true;
@@ -112,6 +113,7 @@ public class ScreenCaptureActivity extends Activity {
 
     private void captureOnce(int resultCode, Intent data) {
         try {
+            FloatingService.promoteForMediaProjection();
             projection = mpm.getMediaProjection(resultCode, data);
             if (projection == null) {
                 FloatingService.onScreenCaptureCancelled();

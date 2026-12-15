@@ -2,180 +2,219 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0E7C6B" />
-  <title>ترجمان فارسی — مترجم العربية والفارسية العامية</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#00798C" />
+  <title>ترجمان فارسی — مترجم ومدرسة الفارسية العامية</title>
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">ع⇄ف</div>
+        <span class="brand-badge">ع⇄ف</span>
         <div>
           <h1>ترجمان فارسی</h1>
-          <p class="subtitle">عربي ⇄ فارسي عامي إيراني</p>
+          <p class="subtitle">عربي ⇄ فارسي عامي · أوفلاين PWA</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="themeBtn" class="icon-btn" title="تبديل الوضع الليلي" aria-label="الوضع الليلي">🌙</button>
-        <button id="settingsBtn" class="icon-btn" title="الإعدادات" aria-label="الإعدادات">⚙️</button>
+        <button id="settingsBtn" class="icon-btn" title="الإعدادات والمظهر" aria-label="الإعدادات والمظهر">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
-    <!-- Language Direction Bar -->
-    <section class="lang-bar">
-      <div class="lang-pill" id="srcLangBox">
-        <span class="lang-tag">من</span>
-        <strong id="srcLangLabel">العربية (فصحى / عراقية)</strong>
-      </div>
-      <button id="swapBtn" class="swap-btn" title="تبديل الاتجاه" aria-label="تبديل اللغة">⇄</button>
-      <div class="lang-pill active-target" id="tgtLangBox">
-        <span class="lang-tag">إلى</span>
-        <strong id="tgtLangLabel">الفارسية العامية</strong>
-      </div>
-    </section>
+    <main class="main-area">
+      <!-- PANEL 1: TRANSLATE -->
+      <section id="scr-translate" class="screen active">
+        <div class="scroll-pane">
+          <div class="card input-card">
+            <div class="card-head">
+              <span id="inputHint" class="hint-text">عربي ← فارسي عامي طهراني</span>
+              <div class="head-tools">
+                <button id="pasteBtn" class="mini-pill" type="button">لصق</button>
+                <button id="clearBtn" class="mini-pill danger hidden" type="button">مسح</button>
+              </div>
+            </div>
+            <textarea id="sourceText" rows="3" placeholder="اكتب جملة بالعربية أو الفارسية..." spellcheck="false"></textarea>
+            <div class="input-meta">
+              <span id="charCount" class="char-count">0</span>
+            </div>
+          </div>
 
-    <!-- Tone / Dialect Selector -->
-    <section class="tone-bar" id="toneBar">
-      <!-- Dynamically populated for ar->fa or fa->ar -->
-    </section>
+          <div id="errorBox" class="error-box hidden" role="alert"></div>
 
-    <!-- Input Card -->
-    <section class="card input-card">
-      <div class="card-head">
-        <span id="inputHint" class="hint-text">اكتب بالعربية (فصحى أو عراقية) أو اضغط المايكروفون...</span>
-        <button id="clearBtn" class="text-btn hidden">مسح ✕</button>
-      </div>
-      <textarea
-        id="sourceText"
-        rows="4"
-        placeholder="مثال: شلونك خويه؟ شكد سعر هذا؟ أريد أروح للفندق..."
-        spellcheck="false"
-      ></textarea>
-      <div class="input-footer">
-        <div class="input-tools">
-          <button id="micBtn" class="tool-pill" title="تحدث بالصوت">
-            <span class="mic-dot">🎙️</span>
-            <span id="micLabel">تحدّث</span>
-          </button>
-          <button id="pasteBtn" class="tool-pill" title="لصق النص">📋 لصق</button>
-          <span id="charCount" class="char-count">0</span>
+          <section id="resultCard" class="card result-card hidden">
+            <div class="result-top">
+              <span id="registerBadge" class="badge-pill">فارسي عامي طهراني</span>
+              <span id="cacheBadge" class="muted-tag"></span>
+            </div>
+            <div id="mainTranslation" class="main-translation"></div>
+
+            <div id="pronBox" class="sub-box hidden">
+              <div class="sub-label">النطق بالعربية</div>
+              <div id="pronAr" class="pron-ar"></div>
+              <div id="pronLat" class="pron-lat" dir="ltr"></div>
+            </div>
+
+            <div id="diffBox" class="sub-box hidden">
+              <div class="sub-label">مقارنة بصرية (رسمي ⇄ عامي)</div>
+              <div id="diffChips" class="diff-wrap"></div>
+            </div>
+
+            <div id="cleanFaBox" class="sub-box hidden">
+              <div class="sub-label">النص الفارسي السليم</div>
+              <div id="cleanFaText" class="sub-value"></div>
+            </div>
+
+            <div id="altBox" class="sub-box hidden">
+              <div id="altLabel" class="sub-label">المقابل الرسمي</div>
+              <div class="alt-row">
+                <div id="altText" class="sub-value"></div>
+                <button id="listenAltBtn" class="rnd-btn" type="button" aria-label="استماع للمقابل">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="noteBox" class="note-box hidden">
+              <span id="noteText"></span>
+            </div>
+
+            <div class="result-actions">
+              <button id="listenBtn" class="act-btn primary" type="button">استماع</button>
+              <button id="slowBtn" class="act-btn" type="button">0.75x</button>
+              <button id="showBtn" class="act-btn" type="button">عرض كبير</button>
+              <button id="copyBtn" class="act-btn" type="button">نسخ</button>
+              <button id="favBtn" class="act-btn" type="button">حفظ</button>
+            </div>
+          </section>
+
+          <div id="smartEmpty" class="smart-empty">
+            <div id="dailyIdiomCard" class="card"></div>
+          </div>
         </div>
-        <button id="translateBtn" class="primary-btn">
-          <span id="translateBtnText">ترجم الآن</span>
-          <span id="translateSpinner" class="spinner hidden"></span>
-        </button>
-      </div>
-    </section>
 
-    <!-- Output Card -->
-    <section id="resultCard" class="card result-card hidden">
-      <div class="result-top">
-        <span id="registerBadge" class="badge-pill">فارسی محاوره‌ای</span>
-        <div class="result-actions">
-          <button id="listenBtn" class="mini-btn" title="استماع للنطق">🔊 استماع</button>
-          <button id="copyBtn" class="mini-btn" title="نسخ">📋 نسخ</button>
-          <button id="favBtn" class="mini-btn" title="حفظ بالمفضلة">☆ حفظ</button>
+        <!-- BOTTOM THUMB STAGE -->
+        <div class="thumb-stage">
+          <div class="lang-bar">
+            <button id="srcLangBtn" class="lang-pill" type="button">العربية</button>
+            <button id="swapBtn" class="swap-btn" type="button" aria-label="تبديل اتجاه اللغة">⇄</button>
+            <button id="tgtLangBtn" class="lang-pill active-target" type="button">فارسي · عامي ▾</button>
+          </div>
+          <div class="stage-actions">
+            <button id="micBtn" class="mic-hero" type="button" aria-label="تحدث بالصوت">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              <span id="micLabel">تحدّث</span>
+            </button>
+            <button id="translateBtn" class="primary-btn" type="button">
+              <span id="translateBtnText">ترجم الآن</span>
+              <span id="translateSpinner" class="spinner hidden"></span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div id="mainTranslation" class="main-translation"></div>
-
-      <!-- Pronunciation Guide (shown in ar -> fa) -->
-      <div id="pronBox" class="sub-box pron-box hidden">
-        <div class="sub-label">🗣️ طريقة النطق</div>
-        <div id="pronAr" class="pron-ar"></div>
-        <div id="pronLat" class="pron-lat" dir="ltr"></div>
-      </div>
-
-      <!-- Clean Persian (when user types Pinglish in fa -> ar) -->
-      <div id="cleanFaBox" class="sub-box hidden">
-        <div class="sub-label">📝 النص الفارسي الأصلي</div>
-        <div id="cleanFaText" class="sub-value"></div>
-      </div>
-
-      <!-- Formal / Alternative -->
-      <div id="altBox" class="sub-box alt-box hidden">
-        <div id="altLabel" class="sub-label">🎩 المقابل الرسمي</div>
-        <div class="alt-row">
-          <div id="altText" class="sub-value"></div>
-          <button id="listenAltBtn" class="tiny-sound-btn" title="استماع">🔊</button>
+      <!-- PANEL 2: COLLOQUIAL LEARNING SCHOOL (100% OFFLINE) -->
+      <section id="scr-learn" class="screen">
+        <div class="learn-stats">
+          <span class="stat-pill accent" id="statStreak">الاستمرار: 0 يوم</span>
+          <span class="stat-pill" id="statReviewed">تدريب: 0</span>
+          <span class="stat-pill" id="statMastered">أتقنت: 0</span>
         </div>
-      </div>
-
-      <!-- Usage / Cultural Tip -->
-      <div id="noteBox" class="note-box hidden">
-        <span>💡</span>
-        <span id="noteText"></span>
-      </div>
-    </section>
-
-    <!-- Error Toast -->
-    <div id="errorBox" class="error-box hidden"></div>
-
-    <!-- Bottom Utility Tabs: Phrasebook / Favorites / History -->
-    <section class="tabs-section">
-      <div class="tabs-nav">
-        <button class="tab-btn active" data-tab="phrases">⚡ عبارات يومية</button>
-        <button class="tab-btn" data-tab="favorites">⭐ المفضلة (<span id="favCount">0</span>)</button>
-        <button class="tab-btn" data-tab="history">🕒 السجل</button>
-      </div>
-
-      <!-- Phrasebook Panel -->
-      <div id="panel-phrases" class="tab-panel active">
-        <div class="cat-chips" id="catChips"></div>
-        <div class="phrase-list" id="phraseList"></div>
-      </div>
-
-      <!-- Favorites Panel -->
-      <div id="panel-favorites" class="tab-panel">
-        <div id="favoritesList" class="saved-list"></div>
-      </div>
-
-      <!-- History Panel -->
-      <div id="panel-history" class="tab-panel">
-        <div class="panel-tools">
-          <button id="clearHistoryBtn" class="text-btn">مسح السجل</button>
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-ltab="patterns" type="button">قوالب الجُمل</button>
+          <button class="sub-tab" data-ltab="drill" type="button">تدريب 30ث</button>
+          <button class="sub-tab" data-ltab="slang" type="button">تعابير الشارع</button>
+          <button class="sub-tab" data-ltab="offline" type="button">أوفلاين وحوارات</button>
         </div>
-        <div id="historyList" class="saved-list"></div>
-      </div>
-    </section>
+        <div class="scroll-pane" id="learnBody"></div>
+      </section>
+
+      <!-- PANEL 3: SAVED & HISTORY -->
+      <section id="scr-saved" class="screen">
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-stab="favorites" type="button">المفضلة (<span id="favCount">0</span>)</button>
+          <button class="sub-tab" data-stab="history" type="button">السجل</button>
+        </div>
+        <div class="scroll-pane">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+            <button id="clearHistoryBtn" class="mini-pill hidden" type="button">مسح السجل</button>
+          </div>
+          <div id="savedList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM DOCK (SVG + ARABIC LABEL) -->
+    <nav class="bottom-dock" aria-label="التنقل الرئيسي">
+      <button class="nav-btn active" data-scr="translate" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
+        <span>ترجمة</span>
+      </button>
+      <button class="nav-btn" data-scr="learn" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span>تعلّم</span>
+      </button>
+      <button class="nav-btn" data-scr="saved" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>السجل</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen Show-to-Local Overlay -->
+  <div id="showOverlay" class="show-overlay hidden" role="dialog" aria-label="عرض الترجمة بخط كبير">
+    <div class="show-top">
+      <button id="rotShowBtn" class="icon-btn" style="color:#22D3EE;border-color:rgba(34,211,238,0.4);" type="button" aria-label="تدوير الشاشة">↻</button>
+      <button id="closeShowBtn" class="icon-btn" style="color:#fff;border-color:rgba(255,255,255,0.3);" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="showBody" class="show-body">
+      <div id="showMain" class="show-main"></div>
+      <div id="showPron" class="show-pron"></div>
+    </div>
+    <div class="show-foot">
+      <button id="showSpeakBtn" class="show-spk" type="button">استماع</button>
+      <button id="showSlowBtn" class="show-spk dark" type="button">بطيء 0.75x</button>
+    </div>
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="modal hidden">
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-label="الإعدادات">
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-card">
       <div class="modal-head">
-        <h3>⚙️ الإعدادات</h3>
-        <button id="closeSettingsBtn" class="icon-btn">✕</button>
+        <h3>الإعدادات والمظهر</h3>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label">صوت النطق المفضّل</label>
+        <div class="setting-row">
+          <span>المظهر الداكن (الوضع الليلي)</span>
+          <button id="themeBtn" class="mini-pill" type="button">الوضع الداكن</button>
+        </div>
+
+        <label class="field-label" for="voiceGenderSelect">صوت النطق المفضّل</label>
         <select id="voiceGenderSelect" class="field-input">
           <option value="male">صوت رجالي (فريد / باسل)</option>
           <option value="female">صوت نسائي (دلارا / رنا)</option>
         </select>
 
-        <label class="field-label">مفتاح Groq API (اختياري — يستخدم مفتاح السيرفر افتراضياً)</label>
+        <label class="field-label" for="groqKeyInput">مفتاح Groq API (اختياري)</label>
         <input id="groqKeyInput" type="password" class="field-input" placeholder="gsk_..." dir="ltr" />
 
-        <label class="field-label">مفتاح Gemini API (اختياري — احتياطي)</label>
+        <label class="field-label" for="geminiKeyInput">مفتاح Gemini API (احتياطي)</label>
         <input id="geminiKeyInput" type="password" class="field-input" placeholder="AIza..." dir="ltr" />
 
-        <button id="saveSettingsBtn" class="primary-btn full-w">حفظ الإعدادات</button>
+        <button id="saveSettingsBtn" class="primary-btn full-w" type="button">حفظ الإعدادات</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/shared/tarjoman-core.js"></script>
+  <script src="/shared/offline-data.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

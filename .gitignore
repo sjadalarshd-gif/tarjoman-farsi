@@ -1,6 +1,8 @@
 # Secrets & signing keys (NEVER commit!)
 *.keystore
 *.jks
+*.keystore.pass
+.keystore.pass
 .env
 .env.*
 

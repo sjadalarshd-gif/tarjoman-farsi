@@ -24,7 +24,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,10 +60,11 @@ public class AiEngine {
         "ممنوع تماماً كتابة الشرح أو المعنى بالفارسية (تُكتب الكلمات الفارسية فقط داخل الحقول fa و formal أو بين قوسين كمثال أثناء الشرح بالعربية).\n";
 
     private static final String LEARNING_SCHEMA_HINT =
-        "\"note\":\"شرح تعليمي وافٍ باللغة العربية 100% (ممنوع الشرح بالفارسية!) يوضح معاني التعابير الفارسية في هذه الجملة والفرق بين العامي والرسمي ولماذا استُخدمت هكذا\"," +
-        "\"colloquial_rule\":\"شرح باللغة العربية 100% لقاعدة عامية إيرانية حقيقية ظهرت فعلاً في هذه الجملة تحديداً (لا تذكر قاعدة غير موجودة بالجملة!) مع مثالين سريعين لنفس القاعدة\"," +
+        "\"note\":\"ملاحظة عربية قصيرة ومفيدة (جملة واحدة) عن استخدام التعبير في الشارع الإيراني بدون مصطلحات نحوية معقّدة\"," +
+        "\"colloquial_rule\":\"نمط نطق شارعي قصير جداً بسطر واحد بدون نحو أكاديمي (مثلاً: في الشارع تُختصر می‌خواهم إلى می‌خوام)\"," +
+        "\"colloquial_pairs\":[{\"formal\":\"الكلمة بالفارسية الرسمية\",\"colloquial\":\"نفس الكلمة بالعامية المحكية\"}]," +
         "\"vocab\":[{\"fa\":\"الكلمة أو التعبير بالفارسية العامية\",\"formal\":\"المقابل بالفارسية الرسمية إن اختلف وإلا فارغ\",\"ar\":\"المعنى باللغة العربية فقط (ممنوع كتابة فارسي هنا!)\",\"pron\":\"النطق بحروف عربية مشكّلة\"}]," +
-        "\"extra_example\":{\"fa\":\"مثال يومي جديد بالفارسية العامية يستخدم نفس الكلمة أو القاعدة\",\"pron\":\"نطقه بحروف عربية مشكّلة\",\"ar\":\"معناه باللغة العربية فقط\"}";
+        "\"extra_example\":{\"fa\":\"مثال يومي جديد بالفارسية العامية يستخدم نفس التركيب\",\"pron\":\"نطقه بحروف عربية مشكّلة\",\"ar\":\"معناه باللغة العربية فقط\"}";
 
     private static final String SYSTEM_AR_TO_FA =
         "أنت مترجم ومعلّم لغة فارسية خبير لمتحدثي العربية. تترجم من العربية (فصحى أو عراقية أو أي لهجة) " +
@@ -96,9 +101,9 @@ public class AiEngine {
         return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    /** Parses newline/comma/semicolon-separated API keys, deduplicates them, and orders via round-robin skipping cooled-down keys. */
+    /** Parses newline/comma/semicolon-separated encrypted API keys, deduplicates them, and orders via round-robin skipping cooled-down keys. */
     public static List<String> getOrderedKeys(Context ctx, String prefName) {
-        String raw = prefs(ctx).getString(prefName, "");
+        String raw = KeyVault.getSecret(ctx, prefName);
         return orderKeyPool(prefName, raw);
     }
 
@@ -181,9 +186,14 @@ public class AiEngine {
         }
         String userMsg;
         if ("ar_to_fa".equals(direction)) {
-            String toneHint = "casual".equals(persianTone)
-                ? "عامية إيرانية ودودة (مع الأصدقاء والشباب)"
-                : "عامية إيرانية مهذبة (بصيغة شما، للسوق والغرباء)";
+            String toneHint;
+            if ("formal".equals(persianTone)) {
+                toneHint = "فارسية رسمية وكتابية فصيحة (فارسی رسمی و کتابی، للمراسلات والخطابات الرسمية، واجعل المقابل العامي في formal_alt)";
+            } else if ("casual".equals(persianTone)) {
+                toneHint = "عامية إيرانية ودودة (مع الأصدقاء والشباب)";
+            } else {
+                toneHint = "عامية إيرانية طهرانية مهذبة وطبيعية (بصيغة شما، للسوق والشارع والغرباء)";
+            }
             userMsg = "درجة الأسلوب المطلوب: " + toneHint + "\nالنص العربي للترجمة:\n" + text;
         } else {
             String styleHint = "iraqi".equals(arabicStyle)
@@ -465,53 +475,10 @@ public class AiEngine {
             }
         }
 
-        // 3. Universal Fallback (works even with ONLY Groq/Cerebras or ZERO Vision keys!):
-        //    Free OCR.space text extraction -> translateText via Groq 120B / Cerebras 70B / Quick!
-        try {
-            String ocrText = ocrSpaceExtract(compactJpeg);
-            if (ocrText != null && !ocrText.trim().isEmpty()) {
-                JSONObject tr = translateText(ctx, ocrText.trim(), direction, "polite_colloquial", arabicStyle);
-                tr.put("extracted_text", ocrText.trim());
-                return tr;
-            }
-        } catch (Exception e) {
-            if (lastErr == null) lastErr = e.getMessage();
-        }
-
         if (lastErr != null && !lastErr.trim().isEmpty()) {
-            throw new RuntimeException("تعذّرت قراءة الصورة — تأكد من وضوح النص أو أضف مفتاح Gemini/OpenRouter (" + (lastErr.length() > 80 ? lastErr.substring(0, 80) : lastErr) + ")");
+            throw new RuntimeException("تعذّرت قراءة الصورة عبر Vision AI — تأكد من وضوح النص أو أضف مفتاح Gemini/OpenRouter (" + (lastErr.length() > 80 ? lastErr.substring(0, 80) : lastErr) + ")");
         }
-        throw new RuntimeException("لم يُعثر على نص واضح في الصورة — جرّب صورة أوضح أو أضف مفتاح Gemini المجاني من الإعدادات");
-    }
-
-    /** Free public OCR fallback (Engine 1 supports Arabic/Persian script!). */
-    private static String ocrSpaceExtract(byte[] jpegBytes) throws Exception {
-        byte[] small = compressJpeg(jpegBytes, 1024, 75);
-        String b64 = "data:image/jpeg;base64," + Base64.encodeToString(small, Base64.NO_WRAP);
-        String[] langs = new String[]{"ara", "eng"};
-        for (String lg : langs) {
-            try {
-                String form = "apikey=helloworld&language=" + lg + "&OCREngine=1&isOverlayRequired=false&base64Image=" + URLEncoder.encode(b64, "UTF-8");
-                HttpURLConnection conn = (HttpURLConnection) new URL("https://api.ocr.space/parse/image").openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(18000);
-                OutputStream os = conn.getOutputStream();
-                os.write(form.getBytes(StandardCharsets.UTF_8));
-                os.close();
-                String resp = readStream(conn);
-                JSONObject j = new JSONObject(resp);
-                JSONArray pr = j.optJSONArray("ParsedResults");
-                if (pr != null && pr.length() > 0) {
-                    String txt = pr.getJSONObject(0).optString("ParsedText", "").trim();
-                    if (!txt.isEmpty()) return txt;
-                }
-            } catch (Exception ignored) {}
-        }
-        return "";
+        throw new RuntimeException("لترجمة الصور واللافتات بخصوصية ودقة عالية، أضف مفتاح Gemini أو OpenRouter المجاني من الإعدادات");
     }
 
     /**
@@ -568,47 +535,70 @@ public class AiEngine {
         throw new RuntimeException("تعذّرت ترجمة ملف PDF: " + (lastErr != null ? lastErr : "حاول مجدداً"));
     }
 
-    /** Translates long plain-text / DOCX / SRT files cleanly in smart chunks (up to ~18,000 chars). */
-    public static JSONObject translateLongDocument(Context ctx, String fullText, String filename, String direction, String persianTone, String arabicStyle) throws Exception {
+    /** Translates long plain-text / DOCX / SRT files in bounded parallel chunks (preserving .srt timestamps). */
+    public static JSONObject translateLongDocument(final Context ctx, String fullText, String filename, final String direction, final String persianTone, final String arabicStyle) throws Exception {
         String clean = fullText != null ? fullText.trim() : "";
         if (clean.isEmpty()) throw new RuntimeException("الملف فارغ أو لا يحتوي على نص قابل للقراءة");
         if (clean.length() > 18000) clean = clean.substring(0, 18000) + "\n...";
 
-        if (clean.length() <= 2600) {
+        final boolean isSrt = (filename != null && filename.toLowerCase().endsWith(".srt"))
+            || clean.contains(" --> ");
+
+        if (clean.length() <= 2600 && !isSrt) {
             JSONObject res = translateText(ctx, clean, direction, persianTone, arabicStyle);
             res.put("extracted_text", "📄 " + (filename != null ? filename : "ملف") + " (" + clean.length() + " حرف)");
             return res;
         }
 
-        // Split cleanly on line/paragraph boundaries into ~2400-char chunks
+        // Split cleanly on double-newline (SRT cue boundary) or paragraph boundary into ~2200-char chunks
         List<String> chunks = new ArrayList<String>();
         int pos = 0;
         while (pos < clean.length()) {
-            int end = Math.min(clean.length(), pos + 2400);
+            int end = Math.min(clean.length(), pos + 2200);
             if (end < clean.length()) {
-                int nl = clean.lastIndexOf('\n', end);
-                if (nl > pos + 800) end = nl + 1;
+                int split = isSrt ? clean.lastIndexOf("\n\n", end) : clean.lastIndexOf('\n', end);
+                if (split > pos + 600) end = split + (isSrt ? 2 : 1);
             }
-            chunks.add(clean.substring(pos, end).trim());
+            String seg = clean.substring(pos, end).trim();
+            if (!seg.isEmpty()) chunks.add(seg);
             pos = end;
         }
 
-        StringBuilder merged = new StringBuilder();
-        String mode = "ai_groq";
-        JSONObject firstMeta = null;
-        for (int i = 0; i < chunks.size(); i++) {
-            JSONObject part = translateText(ctx, chunks.get(i), direction, persianTone, arabicStyle);
-            if (firstMeta == null) firstMeta = part;
-            if (merged.length() > 0) merged.append("\n\n");
-            merged.append(part.optString("translation", "").trim());
-            mode = part.optString("mode", mode);
-        }
+        int threads = Math.min(3, Math.max(1, chunks.size()));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<Future<JSONObject>> futures = new ArrayList<Future<JSONObject>>(chunks.size());
+        try {
+            for (final String chunk : chunks) {
+                futures.add(pool.submit(new Callable<JSONObject>() {
+                    @Override
+                    public JSONObject call() throws Exception {
+                        String payload = isSrt
+                            ? ("حافظ على أرقام المقاطع وتوقيتات SRT (مثل 00:00:01,000 --> 00:00:04,000) كما هي حرفياً، وترجم سطور الحوار فقط:\n" + chunk)
+                            : chunk;
+                        return translateText(ctx, payload, direction, persianTone, arabicStyle);
+                    }
+                }));
+            }
 
-        JSONObject out = firstMeta != null ? firstMeta : new JSONObject();
-        out.put("translation", merged.toString());
-        out.put("extracted_text", "📄 " + (filename != null ? filename : "ملف") + " (" + chunks.size() + " أجزاء · " + clean.length() + " حرف)");
-        out.put("mode", mode);
-        return out;
+            StringBuilder merged = new StringBuilder();
+            String mode = "ai_groq";
+            JSONObject firstMeta = null;
+            for (Future<JSONObject> f : futures) {
+                JSONObject part = f.get();
+                if (firstMeta == null) firstMeta = part;
+                if (merged.length() > 0) merged.append("\n\n");
+                merged.append(part.optString("translation", "").trim());
+                mode = part.optString("mode", mode);
+            }
+
+            JSONObject out = firstMeta != null ? firstMeta : new JSONObject();
+            out.put("translation", merged.toString());
+            out.put("extracted_text", (isSrt ? "🎬 " : "📄 ") + (filename != null ? filename : "ملف") + " (" + chunks.size() + " أجزاء · " + clean.length() + " حرف)");
+            out.put("mode", mode);
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     /**
